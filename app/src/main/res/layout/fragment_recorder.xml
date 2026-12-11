@@ -19,8 +19,26 @@
         app:chunkSoftTransition="true"
         app:chunkSpace="1dp"
         app:chunkWidth="3dp"
-        app:layout_constraintBottom_toTopOf="@+id/recording_duration"
+        app:layout_constraintBottom_toTopOf="@+id/active_lead"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/active_lead"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/small_margin"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingStart="@dimen/activity_margin"
+        android:paddingEnd="@dimen/activity_margin"
+        android:textSize="@dimen/bigger_text_size"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/recording_duration"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:text="Lead: John Doe"
+        tools:visibility="visible" />
 
     <org.fossify.commons.views.MyTextView
         android:id="@+id/recording_duration"

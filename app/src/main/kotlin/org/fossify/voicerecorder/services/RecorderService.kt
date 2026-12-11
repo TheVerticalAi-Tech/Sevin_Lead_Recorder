@@ -34,7 +34,10 @@ import org.fossify.voicerecorder.extensions.updateWidgets
 import org.fossify.voicerecorder.helpers.ApiUploader
 import org.fossify.voicerecorder.helpers.CANCEL_RECORDING
 import org.fossify.voicerecorder.helpers.EXTENSION_MP3
+import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.GET_RECORDER_INFO
+import org.fossify.voicerecorder.helpers.LeadsHelper
+import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.helpers.RECORDER_RUNNING_NOTIF_ID
 import org.fossify.voicerecorder.helpers.RECORDING_PAUSED
 import org.fossify.voicerecorder.helpers.RECORDING_RUNNING
@@ -42,6 +45,7 @@ import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
 import org.fossify.voicerecorder.helpers.TOGGLE_PAUSE
 import org.fossify.voicerecorder.models.Events
+import org.fossify.voicerecorder.models.Lead
 import org.fossify.voicerecorder.recorder.MediaRecorderWrapper
 import org.fossify.voicerecorder.recorder.Mp3Recorder
 import org.fossify.voicerecorder.recorder.Recorder
@@ -53,12 +57,15 @@ import java.util.TimerTask
 class RecorderService : Service() {
     companion object {
         var isRunning = false
+        var recordingLeadId = NO_LEAD_ID
 
         private const val AMPLITUDE_UPDATE_MS = 75L
     }
 
 
     private var recordingPath = ""
+    private var recordingLead: Lead? = null
+    private var autoUploadRecording = true
     private var resultUri: Uri? = null
 
     private var duration = 0
@@ -77,7 +84,7 @@ class RecorderService : Service() {
             STOP_AMPLITUDE_UPDATE -> amplitudeTimer.cancel()
             TOGGLE_PAUSE -> togglePause()
             CANCEL_RECORDING -> cancelRecording()
-            else -> startRecording()
+            else -> startRecording(intent)
         }
 
         return START_NOT_STICKY
@@ -92,12 +99,21 @@ class RecorderService : Service() {
 
     // mp4 output format with aac encoding should produce good enough m4a files according to https://stackoverflow.com/a/33054794/1967672
     @SuppressLint("DiscouragedApi")
-    private fun startRecording() {
+    private fun startRecording(intent: Intent) {
         isRunning = true
         updateWidgets(true)
         if (status == RECORDING_RUNNING) {
             return
         }
+
+        val requestedLeadId = intent.getLongExtra(EXTRA_LEAD_ID, NO_LEAD_ID)
+        recordingLead = if (requestedLeadId == NO_LEAD_ID) {
+            LeadsHelper.getActiveLead(this)
+        } else {
+            LeadsHelper.getLead(this, requestedLeadId)
+        }
+        recordingLeadId = recordingLead?.id ?: NO_LEAD_ID
+        autoUploadRecording = requestedLeadId == NO_LEAD_ID
 
         val defaultFolder = File(config.saveRecordingsFolder)
         if (!defaultFolder.exists()) {
@@ -105,7 +121,7 @@ class RecorderService : Service() {
         }
 
         val recordingFolder = defaultFolder.absolutePath
-        recordingPath = "$recordingFolder/${getFormattedFilename()}.${config.getExtension()}"
+        recordingPath = "$recordingFolder/${getFormattedFilename(recordingLead)}.${config.getExtension()}"
         resultUri = null
 
         try {
@@ -156,11 +172,22 @@ class RecorderService : Service() {
         durationTimer.cancel()
         amplitudeTimer.cancel()
         status = RECORDING_STOPPED
+        broadcastStatus()
+
+        val savedPath = recordingPath
+        val savedLead = recordingLead
+        val savedLeadId = recordingLeadId
+        val savedDuration = duration
+        val shouldAutoUpload = autoUploadRecording
+        recordingLead = null
+        recordingLeadId = NO_LEAD_ID
+        autoUploadRecording = true
 
         recorder?.apply {
             try {
                 stop()
                 release()
+                saveLeadRecording(savedLead, savedLeadId, savedDuration)
             } catch (
                 @Suppress(
                     "TooGenericExceptionCaught",
@@ -174,17 +201,32 @@ class RecorderService : Service() {
             }
 
             ensureBackgroundThread {
-                scanRecording()
+                scanRecording(savedPath, savedLead, savedLeadId, savedDuration, shouldAutoUpload)
                 EventBus.getDefault().post(Events.RecordingCompleted())
             }
         }
         recorder = null
     }
 
+    // The media scan callback is unreliable once this service is destroyed, so attach the file to the lead right away
+    private fun saveLeadRecording(lead: Lead?, leadId: Long, duration: Int) {
+        val uri = resultUri
+        if (lead == null || leadId == NO_LEAD_ID || uri == null) {
+            return
+        }
+
+        LeadsHelper.setLastRecording(this, leadId, uri.toString(), duration)
+        EventBus.getDefault().post(Events.RecordingSaved(uri, leadId, duration))
+    }
+
     private fun cancelRecording() {
         durationTimer.cancel()
         amplitudeTimer.cancel()
         status = RECORDING_STOPPED
+        broadcastStatus()
+        recordingLead = null
+        recordingLeadId = NO_LEAD_ID
+        autoUploadRecording = true
 
         recorder?.apply {
             try {
@@ -236,25 +278,46 @@ class RecorderService : Service() {
         }
     }
 
-    private fun scanRecording() {
+    private fun scanRecording(
+        path: String,
+        lead: Lead?,
+        leadId: Long,
+        duration: Int,
+        autoUpload: Boolean
+    ) {
         MediaScannerConnection.scanFile(
             this,
-            arrayOf(recordingPath),
-            arrayOf(recordingPath.getMimeType())
+            arrayOf(path),
+            arrayOf(path.getMimeType())
         ) { _, uri ->
             if (uri == null) {
                 toast(org.fossify.commons.R.string.unknown_error_occurred)
                 return@scanFile
             }
 
-            recordingSavedSuccessfully(resultUri ?: uri)
+            recordingSavedSuccessfully(resultUri ?: uri, path, lead, leadId, duration, autoUpload)
         }
     }
 
-    private fun recordingSavedSuccessfully(savedUri: Uri) {
+    private fun recordingSavedSuccessfully(
+        savedUri: Uri,
+        path: String,
+        lead: Lead?,
+        leadId: Long,
+        duration: Int,
+        autoUpload: Boolean
+    ) {
         toast(R.string.recording_saved_successfully)
-        EventBus.getDefault().post(Events.RecordingSaved(savedUri))
-        ApiUploader.uploadRecording(this, savedUri, recordingPath)
+        val isLeadRecording = lead != null && leadId != NO_LEAD_ID
+        if (isLeadRecording) {
+            LeadsHelper.setLastRecording(this, leadId, savedUri.toString(), duration)
+        }
+
+        val savedLeadId = if (isLeadRecording) leadId else NO_LEAD_ID
+        EventBus.getDefault().post(Events.RecordingSaved(savedUri, savedLeadId, duration))
+        if (autoUpload) {
+            ApiUploader.uploadRecording(this, savedUri, path, lead)
+        }
     }
 
     private fun getDurationUpdateTask() = object : TimerTask() {

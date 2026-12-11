@@ -90,6 +90,7 @@ const val RECORDING_PAUSED = 2
 
 const val IS_RECORDING = "is_recording"
 const val TOGGLE_WIDGET_UI = "toggle_widget_ui"
+const val EXTRA_LEAD_ID = "extra_lead_id"
 
 // shared preferences
 const val SAVE_RECORDINGS = "save_recordings"
@@ -104,6 +105,9 @@ const val KEEP_SCREEN_ON = "keep_screen_on"
 const val WAS_MIC_MODE_WARNING_SHOWN = "was_mic_mode_warning_shown"
 const val FILENAME_PATTERN = "filename_pattern"
 const val UPLOAD_API_URL = "upload_api_url"
+const val LEADS = "leads"
+const val ACTIVE_LEAD_ID = "active_lead_id"
+const val NO_LEAD_ID = -1L
 
 const val DEFAULT_RECORDINGS_FOLDER = "Recordings"
 const val DEFAULT_FILENAME_PATTERN = "%Y%M%D_%h%m%s"

@@ -1,0 +1,237 @@
+package org.fossify.voicerecorder.fragments
+
+import android.content.Context
+import android.content.Intent
+import android.media.MediaPlayer
+import android.util.AttributeSet
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.net.toUri
+import org.fossify.commons.compose.extensions.getActivity
+import org.fossify.commons.dialogs.PermissionRequiredDialog
+import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.openNotificationSettings
+import org.fossify.commons.extensions.showErrorToast
+import org.fossify.commons.extensions.toast
+import org.fossify.voicerecorder.R
+import org.fossify.voicerecorder.activities.SimpleActivity
+import org.fossify.voicerecorder.adapters.LeadsAdapter
+import org.fossify.voicerecorder.databinding.FragmentLeadsBinding
+import org.fossify.voicerecorder.dialogs.AddLeadDialog
+import org.fossify.voicerecorder.extensions.config
+import org.fossify.voicerecorder.extensions.ensureStoragePermission
+import org.fossify.voicerecorder.helpers.ApiUploader
+import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
+import org.fossify.voicerecorder.helpers.LeadsHelper
+import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
+import org.fossify.voicerecorder.models.Events
+import org.fossify.voicerecorder.models.Lead
+import org.fossify.voicerecorder.services.RecorderService
+import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
+
+@Suppress("TooManyFunctions")
+class LeadsFragment(context: Context, attributeSet: AttributeSet) :
+    MyViewPagerFragment(context, attributeSet) {
+
+    private lateinit var binding: FragmentLeadsBinding
+    private var adapter: LeadsAdapter? = null
+    private var bus: EventBus? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var playingLeadId = NO_LEAD_ID
+
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        binding = FragmentLeadsBinding.bind(this)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+
+        bus = EventBus.getDefault()
+        bus?.register(this)
+
+        adapter = LeadsAdapter(
+            context = context,
+            onRecordClick = { lead -> toggleLeadRecording(lead) },
+            onSendClick = { lead -> sendLeadAudio(lead) },
+            onPlayClick = { lead -> toggleLeadPlayback(lead) }
+        )
+        binding.leadsList.adapter = adapter
+        binding.addLeadButton.apply {
+            val primaryColor = context.getProperPrimaryColor()
+            setImageDrawable(
+                AppCompatResources.getDrawable(
+                    context,
+                    org.fossify.commons.R.drawable.ic_add_person_vector
+                )
+            )
+            setColors(primaryColor, primaryColor, primaryColor)
+            setOnClickListener {
+                val activity = context.getActivity() as? SimpleActivity ?: return@setOnClickListener
+                AddLeadDialog(activity) { lead ->
+                    LeadsHelper.setActiveLead(activity, lead)
+                    EventBus.getDefault().post(Events.ActiveLeadChanged())
+                    refreshLeads()
+                }
+            }
+        }
+
+        refreshLeads()
+    }
+
+    override fun onResume() {
+        refreshLeads()
+        val recordingLeadId = if (RecorderService.isRunning) RecorderService.recordingLeadId else NO_LEAD_ID
+        adapter?.setRecordingLeadId(recordingLeadId)
+    }
+
+    override fun onDestroy() {
+        releaseLeadPlayer()
+        bus?.unregister(this)
+    }
+
+    private fun refreshLeads() {
+        val leads = LeadsHelper.getLeads(context)
+        adapter?.updateItems(leads)
+        binding.leadsPlaceholder.beVisibleIf(leads.isEmpty())
+        binding.leadsList.beVisibleIf(leads.isNotEmpty())
+    }
+
+    private fun toggleLeadRecording(lead: Lead) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        if (RecorderService.isRunning) {
+            if (RecorderService.recordingLeadId == lead.id) {
+                activity.stopService(Intent(activity, RecorderService::class.java))
+                adapter?.setRecordingLeadId(NO_LEAD_ID)
+            } else {
+                activity.toast(R.string.recording_in_progress)
+            }
+            return
+        }
+
+        releaseLeadPlayer()
+        activity.ensureStoragePermission { granted ->
+            if (!granted) {
+                activity.toast(org.fossify.commons.R.string.no_storage_permissions)
+                return@ensureStoragePermission
+            }
+
+            activity.handleNotificationPermission { notificationGranted ->
+                if (!notificationGranted) {
+                    PermissionRequiredDialog(
+                        activity = activity,
+                        textId = org.fossify.commons.R.string.allow_notifications_voice_recorder,
+                        positiveActionCallback = { activity.openNotificationSettings() }
+                    )
+                    return@handleNotificationPermission
+                }
+
+                LeadsHelper.setActiveLead(activity, lead)
+                EventBus.getDefault().post(Events.ActiveLeadChanged())
+                Intent(activity, RecorderService::class.java).apply {
+                    putExtra(EXTRA_LEAD_ID, lead.id)
+                    activity.startService(this)
+                }
+                adapter?.setRecordingLeadId(lead.id)
+            }
+        }
+    }
+
+    private fun sendLeadAudio(lead: Lead) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        if (RecorderService.isRunning && RecorderService.recordingLeadId == lead.id) {
+            activity.toast(R.string.stop_recording_first)
+            return
+        }
+
+        val recordingUri = lead.lastRecordingUri
+        if (recordingUri.isNullOrEmpty()) {
+            activity.toast(R.string.record_audio_first)
+            return
+        }
+
+        if (activity.config.uploadApiUrl.isBlank()) {
+            activity.toast(R.string.api_endpoint_not_configured)
+            return
+        }
+
+        activity.toast(R.string.sending_audio)
+        ApiUploader.uploadRecording(activity, recordingUri.toUri(), null, lead) { success ->
+            activity.toast(if (success) R.string.audio_sent_successfully else R.string.audio_send_failed)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun toggleLeadPlayback(lead: Lead) {
+        val recordingUri = lead.lastRecordingUri
+        if (recordingUri.isNullOrEmpty()) {
+            return
+        }
+
+        if (playingLeadId == lead.id && mediaPlayer != null) {
+            mediaPlayer?.let { player ->
+                if (player.isPlaying) {
+                    player.pause()
+                    playingLeadId = NO_LEAD_ID
+                } else {
+                    player.start()
+                    playingLeadId = lead.id
+                }
+                adapter?.setPlayingLeadId(playingLeadId)
+            }
+            return
+        }
+
+        releaseLeadPlayer()
+        val player = MediaPlayer()
+        mediaPlayer = player
+        try {
+            player.setDataSource(context, recordingUri.toUri())
+            player.setOnCompletionListener {
+                playingLeadId = NO_LEAD_ID
+                adapter?.setPlayingLeadId(NO_LEAD_ID)
+            }
+            player.setOnErrorListener { _, _, _ ->
+                releaseLeadPlayer()
+                true
+            }
+            player.prepare()
+            player.start()
+            playingLeadId = lead.id
+            adapter?.setPlayingLeadId(lead.id)
+        } catch (e: Exception) {
+            releaseLeadPlayer()
+            context.showErrorToast(e)
+        }
+    }
+
+    private fun releaseLeadPlayer() {
+        mediaPlayer?.release()
+        mediaPlayer = null
+        playingLeadId = NO_LEAD_ID
+        adapter?.setPlayingLeadId(NO_LEAD_ID)
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingStatusEvent(event: Events.RecordingStatus) {
+        val recordingLeadId = if (event.status == RECORDING_STOPPED) {
+            NO_LEAD_ID
+        } else {
+            RecorderService.recordingLeadId
+        }
+        adapter?.setRecordingLeadId(recordingLeadId)
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingSavedEvent(event: Events.RecordingSaved) {
+        if (event.leadId != NO_LEAD_ID) {
+            releaseLeadPlayer()
+            refreshLeads()
+        }
+    }
+}

@@ -30,8 +30,10 @@ import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.helpers.Config
 import org.fossify.voicerecorder.helpers.DEFAULT_RECORDINGS_FOLDER
 import org.fossify.voicerecorder.helpers.IS_RECORDING
+import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.MyWidgetRecordDisplayProvider
 import org.fossify.voicerecorder.helpers.TOGGLE_WIDGET_UI
+import org.fossify.voicerecorder.models.Lead
 import org.fossify.voicerecorder.models.Recording
 import java.io.File
 import java.util.Calendar
@@ -240,7 +242,7 @@ fun Context.createDocumentFile(path: String): Uri? {
 }
 
 // move to commons in the future
-fun Context.getFormattedFilename(): String {
+fun Context.getFormattedFilename(lead: Lead? = LeadsHelper.getActiveLead(this)): String {
     val pattern = config.filenamePattern
     val calendar = Calendar.getInstance()
 
@@ -251,11 +253,19 @@ fun Context.getFormattedFilename(): String {
     val minute = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.MINUTE))
     val second = String.format(Locale.ROOT, "%02d", calendar.get(Calendar.SECOND))
 
-    return pattern
+    val timestamp = pattern
         .replace("%Y", year, false)
         .replace("%M", month, false)
         .replace("%D", day, false)
         .replace("%h", hour, false)
         .replace("%m", minute, false)
         .replace("%s", second, false)
+
+    val activeLeadName = lead?.name?.trim().orEmpty()
+    if (activeLeadName.isEmpty()) {
+        return timestamp
+    }
+
+    val safeLeadName = activeLeadName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+    return "$safeLeadName-$timestamp"
 }

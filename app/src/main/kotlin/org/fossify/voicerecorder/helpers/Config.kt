@@ -104,4 +104,12 @@ class Config(context: Context) : BaseConfig(context) {
     var uploadApiUrl: String
         get() = prefs.getString(UPLOAD_API_URL, "")!!
         set(uploadApiUrl) = prefs.edit { putString(UPLOAD_API_URL, uploadApiUrl) }
+
+    var leadsJson: String
+        get() = prefs.getString(LEADS, "[]")!!
+        set(leadsJson) = prefs.edit { putString(LEADS, leadsJson) }
+
+    var activeLeadId: Long
+        get() = prefs.getLong(ACTIVE_LEAD_ID, NO_LEAD_ID)
+        set(activeLeadId) = prefs.edit { putLong(ACTIVE_LEAD_ID, activeLeadId) }
 }

@@ -28,6 +28,7 @@ import org.fossify.voicerecorder.extensions.ensureStoragePermission
 import org.fossify.voicerecorder.extensions.setKeepScreenAwake
 import org.fossify.voicerecorder.helpers.CANCEL_RECORDING
 import org.fossify.voicerecorder.helpers.GET_RECORDER_INFO
+import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.RECORDING_PAUSED
 import org.fossify.voicerecorder.helpers.RECORDING_RUNNING
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
@@ -61,6 +62,7 @@ class RecorderFragment(
             status = RECORDING_STOPPED
         }
 
+        updateActiveLead()
         refreshView()
     }
 
@@ -127,6 +129,14 @@ class RecorderFragment(
 
     private fun updateRecordingDuration(duration: Int) {
         binding.recordingDuration.text = duration.getFormattedDuration()
+    }
+
+    private fun updateActiveLead() {
+        val activeLead = LeadsHelper.getActiveLead(context)
+        binding.activeLead.beVisibleIf(activeLead != null)
+        binding.activeLead.text = activeLead?.let {
+            context.getString(R.string.active_lead, it.name)
+        }
     }
 
     private fun getToggleButtonIcon(): Drawable {
@@ -246,6 +256,12 @@ class RecorderFragment(
     fun gotStatusEvent(event: Events.RecordingStatus) {
         status = event.status
         refreshView()
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotActiveLeadChangedEvent(event: Events.ActiveLeadChanged) {
+        updateActiveLead()
     }
 
     @Suppress("unused")

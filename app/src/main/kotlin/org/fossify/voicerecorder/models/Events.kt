@@ -1,6 +1,7 @@
 package org.fossify.voicerecorder.models
 
 import android.net.Uri
+import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 
 class Events {
     class RecordingDuration internal constructor(val duration: Int)
@@ -8,5 +9,10 @@ class Events {
     class RecordingAmplitude internal constructor(val amplitude: Int)
     class RecordingCompleted internal constructor()
     class RecordingTrashUpdated internal constructor()
-    class RecordingSaved internal constructor(val uri: Uri?)
+    class RecordingSaved internal constructor(
+        val uri: Uri?,
+        val leadId: Long = NO_LEAD_ID,
+        val duration: Int = 0
+    )
+    class ActiveLeadChanged internal constructor()
 }

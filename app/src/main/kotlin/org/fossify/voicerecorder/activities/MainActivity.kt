@@ -141,7 +141,7 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.setupMenu()
 
         binding.mainMenu.onSearchOpenListener = {
-            if (binding.viewPager.currentItem == 0) {
+            if (binding.viewPager.currentItem != 1) {
                 binding.viewPager.currentItem = 1
             }
         }
@@ -191,9 +191,10 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.removeAllTabs()
         var tabDrawables = arrayOf(
             org.fossify.commons.R.drawable.ic_microphone_vector,
-            R.drawable.ic_playlist_play_vector
+            R.drawable.ic_playlist_play_vector,
+            org.fossify.commons.R.drawable.ic_people_vector
         )
-        var tabLabels = arrayOf(R.string.recorder, R.string.player)
+        var tabLabels = arrayOf(R.string.recorder, R.string.player, R.string.leads)
         if (config.useRecycleBin) {
             tabDrawables += org.fossify.commons.R.drawable.ic_delete_vector
             tabLabels += org.fossify.commons.R.string.recycle_bin
@@ -226,7 +227,7 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
                 updateBottomTabItemColors(it.customView, false)
-                if (it.position == 1 || it.position == 2) {
+                if (it.position > 0) {
                     binding.mainMenu.closeSearch()
                 }
             },
@@ -246,8 +247,9 @@ class MainActivity : SimpleActivity() {
         if (isThirdPartyIntent()) {
             binding.viewPager.currentItem = 0
         } else {
-            binding.viewPager.currentItem = config.lastUsedViewPagerPage
-            binding.mainTabsHolder.getTabAt(config.lastUsedViewPagerPage)?.select()
+            val lastUsedPage = config.lastUsedViewPagerPage.coerceAtMost(binding.mainTabsHolder.tabCount - 1)
+            binding.viewPager.currentItem = lastUsedPage
+            binding.mainTabsHolder.getTabAt(lastUsedPage)?.select()
         }
     }
 
