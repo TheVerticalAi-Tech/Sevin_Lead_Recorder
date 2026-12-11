@@ -31,6 +31,7 @@ import org.fossify.voicerecorder.activities.SplashActivity
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.getFormattedFilename
 import org.fossify.voicerecorder.extensions.updateWidgets
+import org.fossify.voicerecorder.helpers.ApiUploader
 import org.fossify.voicerecorder.helpers.CANCEL_RECORDING
 import org.fossify.voicerecorder.helpers.EXTENSION_MP3
 import org.fossify.voicerecorder.helpers.GET_RECORDER_INFO
@@ -253,6 +254,7 @@ class RecorderService : Service() {
     private fun recordingSavedSuccessfully(savedUri: Uri) {
         toast(R.string.recording_saved_successfully)
         EventBus.getDefault().post(Events.RecordingSaved(savedUri))
+        ApiUploader.uploadRecording(this, savedUri, recordingPath)
     }
 
     private fun getDurationUpdateTask() = object : TimerTask() {

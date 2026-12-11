@@ -23,6 +23,7 @@ import org.fossify.commons.helpers.sumByInt
 import org.fossify.commons.models.RadioItem
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ActivitySettingsBinding
+import org.fossify.voicerecorder.dialogs.ApiEndpointDialog
 import org.fossify.voicerecorder.dialogs.FilenamePatternDialog
 import org.fossify.voicerecorder.dialogs.MoveRecordingsDialog
 import org.fossify.voicerecorder.extensions.config
@@ -68,6 +69,7 @@ class SettingsActivity : SimpleActivity() {
         setupChangeDateTimeFormat()
         setupSaveRecordingsFolder()
         setupFilenamePattern()
+        setupApiEndpoint()
         setupExtension()
         setupBitrate()
         setupSamplingRate()
@@ -173,6 +175,19 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsFilenamePatternHolder.setOnClickListener {
             FilenamePatternDialog(this) { newPattern ->
                 binding.settingsFilenamePattern.text = newPattern
+            }
+        }
+    }
+
+    private fun setupApiEndpoint() {
+        binding.settingsApiEndpoint.text = config.uploadApiUrl.ifEmpty {
+            getString(R.string.api_endpoint_not_set)
+        }
+        binding.settingsApiEndpointHolder.setOnClickListener {
+            ApiEndpointDialog(this) {
+                binding.settingsApiEndpoint.text = config.uploadApiUrl.ifEmpty {
+                    getString(R.string.api_endpoint_not_set)
+                }
             }
         }
     }

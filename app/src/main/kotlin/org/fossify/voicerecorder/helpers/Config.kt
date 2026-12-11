@@ -100,4 +100,8 @@ class Config(context: Context) : BaseConfig(context) {
     var filenamePattern: String
         get() = prefs.getString(FILENAME_PATTERN, DEFAULT_FILENAME_PATTERN)!!
         set(filenamePattern) = prefs.edit { putString(FILENAME_PATTERN, filenamePattern) }
+
+    var uploadApiUrl: String
+        get() = prefs.getString(UPLOAD_API_URL, "")!!
+        set(uploadApiUrl) = prefs.edit { putString(UPLOAD_API_URL, uploadApiUrl) }
 }
