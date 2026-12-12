@@ -15,12 +15,11 @@ import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ItemLeadBinding
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
-import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
-import org.greenrobot.eventbus.EventBus
 
 class LeadsAdapter(
     private val context: Context,
+    private val onLeadClick: (Lead) -> Unit,
     private val onRecordClick: (Lead) -> Unit,
     private val onSendClick: (Lead) -> Unit,
     private val onPlayClick: (Lead) -> Unit
@@ -76,11 +75,7 @@ class LeadsAdapter(
             bindRecording(lead)
 
             binding.root.setOnClickListener {
-                val newActiveLead = if (lead.id == activeLeadId) null else lead
-                LeadsHelper.setActiveLead(context, newActiveLead)
-                activeLeadId = newActiveLead?.id ?: NO_LEAD_ID
-                notifyItemRangeChanged(0, leads.size)
-                EventBus.getDefault().post(Events.ActiveLeadChanged())
+                onLeadClick(lead)
             }
         }
 

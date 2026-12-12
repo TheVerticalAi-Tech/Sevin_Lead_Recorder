@@ -19,6 +19,7 @@ import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.voicerecorder.R
+import org.fossify.voicerecorder.activities.LeadDetailActivity
 import org.fossify.voicerecorder.activities.MainActivity
 import org.fossify.voicerecorder.activities.SimpleActivity
 import org.fossify.voicerecorder.adapters.LeadsAdapter
@@ -64,6 +65,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
 
         adapter = LeadsAdapter(
             context = context,
+            onLeadClick = { lead -> openLeadDetails(lead) },
             onRecordClick = { lead -> toggleLeadRecording(lead) },
             onSendClick = { lead -> sendLeadAudio(lead) },
             onPlayClick = { lead -> toggleLeadPlayback(lead) }
@@ -110,6 +112,16 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         textRecognizer?.close()
         textRecognizer = null
         bus?.unregister(this)
+    }
+
+    private fun openLeadDetails(lead: Lead) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        LeadsHelper.setActiveLead(activity, lead)
+        EventBus.getDefault().post(Events.ActiveLeadChanged())
+        Intent(activity, LeadDetailActivity::class.java).apply {
+            putExtra(EXTRA_LEAD_ID, lead.id)
+            activity.startActivity(this)
+        }
     }
 
     private fun openAddLeadDialog(prefill: LeadDraft? = null) {

@@ -41,6 +41,14 @@
     <string name="scanning_business_card">Scanning card…</string>
     <string name="no_text_found_on_card">No text found on the card</string>
     <string name="card_scan_failed">Could not read the card</string>
+    <string name="lead_details">Lead details</string>
+    <string name="contact_information">Contact information</string>
+    <string name="company_details">Company details</string>
+    <string name="lead_information">Lead information</string>
+    <string name="lead_phone">Phone</string>
+    <string name="lead_audio">Last recording</string>
+    <string name="no_recording_yet">No recording yet</string>
+    <string name="business_card">Business card</string>
     <string name="no_leads_yet">No leads added yet</string>
     <string name="active_lead">Lead: %s</string>
     <string name="record_audio">Record audio</string>
