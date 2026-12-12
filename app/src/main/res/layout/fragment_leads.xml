@@ -13,7 +13,7 @@
         android:clipToPadding="false"
         android:scrollbars="none"
         app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager"
-        app:layout_constraintBottom_toTopOf="@+id/selection_bar"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -31,7 +31,7 @@
         android:paddingEnd="@dimen/normal_margin"
         android:paddingBottom="@dimen/normal_margin"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/scan_card_button"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         tools:visibility="visible">
@@ -93,15 +93,5 @@
         android:contentDescription="@string/add_lead"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
-
-    <org.fossify.commons.views.MyFloatingActionButton
-        android:id="@+id/scan_card_button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/activity_margin"
-        android:contentDescription="@string/scan_business_card"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
 
 </org.fossify.voicerecorder.fragments.LeadsFragment>

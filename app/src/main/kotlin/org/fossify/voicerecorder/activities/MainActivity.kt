@@ -17,6 +17,7 @@ import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
+import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.launchMoreAppsFromUsIntent
 import org.fossify.commons.extensions.onPageChangeListener
@@ -77,6 +78,7 @@ class MainActivity : SimpleActivity() {
         refreshMenuItems()
 
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
+        setupScanCardButton()
 
         if (checkAppSideloading()) {
             return
@@ -301,6 +303,15 @@ class MainActivity : SimpleActivity() {
     private fun launchSettings() {
         hideKeyboard()
         startActivity(Intent(applicationContext, SettingsActivity::class.java))
+    }
+
+    private fun setupScanCardButton() {
+        binding.scanCardButton.apply {
+            val primaryColor = getProperPrimaryColor()
+            setImageDrawable(AppCompatResources.getDrawable(this@MainActivity, R.drawable.ic_scanner_vector))
+            setColors(primaryColor, primaryColor, primaryColor)
+            setOnClickListener { startCardScan() }
+        }
     }
 
     fun startCardScan() {
