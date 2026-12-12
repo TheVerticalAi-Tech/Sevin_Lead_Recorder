@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<org.fossify.commons.views.MyTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/leads_footer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:alpha="0.6"
+    android:gravity="center"
+    android:padding="@dimen/activity_margin"
+    android:text="@string/leads_end_of_list"
+    android:textSize="@dimen/smaller_text_size" />

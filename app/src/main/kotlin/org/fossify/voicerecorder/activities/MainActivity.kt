@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import java.io.File
 import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -35,6 +36,7 @@ import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
+import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.LEADS_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.PLAYER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
@@ -201,6 +203,11 @@ class MainActivity : SimpleActivity() {
         }
     }
 
+    private fun updateMainMenuVisibility(position: Int) {
+        // the Leads tab has its own header and search field
+        binding.mainMenu.beVisibleIf(position != LEADS_PAGE)
+    }
+
     private fun updateMenuColors() {
         binding.mainMenu.updateColors()
     }
@@ -273,6 +280,7 @@ class MainActivity : SimpleActivity() {
             },
             tabSelectedAction = {
                 binding.viewPager.currentItem = it.position
+                updateMainMenuVisibility(it.position)
                 updateBottomTabItemColors(it.customView, true)
             }
         )
@@ -281,6 +289,7 @@ class MainActivity : SimpleActivity() {
         binding.viewPager.offscreenPageLimit = 2
         binding.viewPager.onPageChangeListener {
             binding.mainTabsHolder.getTabAt(it)?.select()
+            updateMainMenuVisibility(it)
             (binding.viewPager.adapter as ViewPagerAdapter).finishActMode()
         }
 
@@ -290,6 +299,7 @@ class MainActivity : SimpleActivity() {
             val lastUsedPage = config.lastUsedViewPagerPage.coerceAtMost(binding.mainTabsHolder.tabCount - 1)
             binding.viewPager.currentItem = lastUsedPage
             binding.mainTabsHolder.getTabAt(lastUsedPage)?.select()
+            updateMainMenuVisibility(lastUsedPage)
         }
     }
 

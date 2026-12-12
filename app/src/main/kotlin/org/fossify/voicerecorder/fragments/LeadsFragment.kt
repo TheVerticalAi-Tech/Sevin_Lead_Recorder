@@ -5,7 +5,10 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
 import android.util.AttributeSet
-import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.net.toUri
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -14,7 +17,9 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.fossify.commons.compose.extensions.getActivity
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.adjustAlpha
+import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
@@ -43,6 +48,9 @@ import org.greenrobot.eventbus.ThreadMode
 @Suppress("TooManyFunctions")
 class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
+    private companion object {
+        const val HINT_ALPHA = 0.5f
+    }
 
     private lateinit var binding: FragmentLeadsBinding
     private var adapter: LeadsAdapter? = null
@@ -50,6 +58,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     private var mediaPlayer: MediaPlayer? = null
     private var playingLeadId = NO_LEAD_ID
     private var textRecognizer: TextRecognizer? = null
+    private var searchQuery = ""
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -77,22 +86,13 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         binding.selectionSend.setOnClickListener {
             sendSelectedLeads()
         }
-        binding.addLeadButton.apply {
-            val primaryColor = context.getProperPrimaryColor()
-            setImageDrawable(
-                AppCompatResources.getDrawable(
-                    context,
-                    org.fossify.commons.R.drawable.ic_add_person_vector
-                )
-            )
-            setColors(primaryColor, primaryColor, primaryColor)
-            setOnClickListener { openAddLeadDialog() }
-        }
+        setupHeader()
 
         refreshLeads()
     }
 
     override fun onResume() {
+        setupHeaderColors()
         refreshLeads()
         val recordingLeadId = if (RecorderService.isRunning) RecorderService.recordingLeadId else NO_LEAD_ID
         adapter?.setRecordingLeadId(recordingLeadId)
@@ -104,6 +104,29 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         textRecognizer = null
         bus?.unregister(this)
     }
+
+    private fun setupHeader() {
+        val topInset = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        binding.leadsHeader.updatePadding(top = binding.leadsHeader.paddingTop + topInset)
+        binding.addLeadButton.setOnClickListener { openAddLeadDialog() }
+        binding.leadsSearch.doAfterTextChanged {
+            searchQuery = it?.toString().orEmpty().trim()
+            refreshLeads()
+        }
+        setupHeaderColors()
+    }
+
+    private fun setupHeaderColors() {
+        val textColor = context.getProperTextColor()
+        binding.leadsTitle.setTextColor(textColor)
+        binding.addLeadButton.applyColorFilter(textColor)
+        binding.leadsSearchIcon.applyColorFilter(textColor)
+        binding.leadsSearch.setTextColor(textColor)
+        binding.leadsSearch.setHintTextColor(textColor.adjustAlpha(HINT_ALPHA))
+    }
+
+    private fun Lead.matches(query: String) = listOf(name, company, email, number, website)
+        .any { it.contains(query, ignoreCase = true) }
 
     private fun openLeadDetails(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return
@@ -129,8 +152,10 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun refreshLeads() {
-        val leads = LeadsHelper.getLeads(context)
+        val allLeads = LeadsHelper.getLeads(context)
+        val leads = if (searchQuery.isEmpty()) allLeads else allLeads.filter { it.matches(searchQuery) }
         adapter?.updateItems(leads)
+        binding.leadsPlaceholder.setText(if (allLeads.isEmpty()) R.string.no_leads_yet else R.string.no_leads_match)
         binding.leadsPlaceholder.beVisibleIf(leads.isEmpty())
         binding.leadsList.beVisibleIf(leads.isNotEmpty())
         updateSelectionBar(adapter?.getSelectedCount() ?: 0)

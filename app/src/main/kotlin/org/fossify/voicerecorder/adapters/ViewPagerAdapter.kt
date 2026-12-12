@@ -15,6 +15,7 @@ class ViewPagerAdapter(
     val showRecycleBin: Boolean
 ) : PagerAdapter() {
     companion object {
+        const val LEADS_PAGE = 1
         const val PLAYER_PAGE = 2
         const val TRASH_PAGE = 3
         const val PAGE_COUNT = 3

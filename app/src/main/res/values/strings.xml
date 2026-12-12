@@ -67,6 +67,11 @@
     <string name="no_recording_yet">No recording yet</string>
     <string name="business_card">Business card</string>
     <string name="no_leads_yet">No leads added yet</string>
+    <string name="no_leads_match">No matching leads</string>
+    <string name="search_leads">Search leads…</string>
+    <string name="leads_end_of_list">You\'ve reached the end of the list</string>
+    <string name="lead_tag_new">New</string>
+    <string name="lead_tag_card">Business Card</string>
     <string name="leads_selected">%d selected</string>
     <string name="clear_selection">Clear</string>
     <string name="send_selected">Send</string>

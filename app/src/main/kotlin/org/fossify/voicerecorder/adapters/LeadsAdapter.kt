@@ -5,6 +5,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
@@ -13,9 +14,11 @@ import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ItemLeadBinding
+import org.fossify.voicerecorder.databinding.ItemLeadsFooterBinding
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.models.Lead
 
+@Suppress("TooManyFunctions")
 class LeadsAdapter(
     private val context: Context,
     private val onLeadClick: (Lead) -> Unit,
@@ -23,9 +26,11 @@ class LeadsAdapter(
     private val onSendClick: (Lead) -> Unit,
     private val onPlayClick: (Lead) -> Unit,
     private val onSelectionChanged: (Int) -> Unit
-) : RecyclerView.Adapter<LeadsAdapter.LeadViewHolder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private companion object {
         const val SEND_BUTTON_DISABLED_ALPHA = 0.4f
+        const val TYPE_LEAD = 0
+        const val TYPE_FOOTER = 1
     }
 
     private val leads = ArrayList<Lead>()
@@ -71,16 +76,24 @@ class LeadsAdapter(
         notifyItemRangeChanged(0, leads.size)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LeadViewHolder {
-        val binding = ItemLeadBinding.inflate(LayoutInflater.from(context), parent, false)
-        return LeadViewHolder(binding)
+    override fun getItemViewType(position: Int) = if (position < leads.size) TYPE_LEAD else TYPE_FOOTER
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(context)
+        return if (viewType == TYPE_FOOTER) {
+            val footer = ItemLeadsFooterBinding.inflate(inflater, parent, false)
+            footer.leadsFooter.setTextColor(context.getProperTextColor())
+            object : RecyclerView.ViewHolder(footer.root) {}
+        } else {
+            LeadViewHolder(ItemLeadBinding.inflate(inflater, parent, false))
+        }
     }
 
-    override fun onBindViewHolder(holder: LeadViewHolder, position: Int) {
-        holder.bind(leads[position])
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        (holder as? LeadViewHolder)?.bind(leads[position])
     }
 
-    override fun getItemCount() = leads.size
+    override fun getItemCount() = if (leads.isEmpty()) 0 else leads.size + 1
 
     private fun toggleSelection(lead: Lead) {
         if (!selectedIds.remove(lead.id)) {
@@ -117,6 +130,14 @@ class LeadsAdapter(
             val isSelected = lead.id in selectedIds
             binding.leadName.text = lead.name
             binding.leadNumber.text = lead.number
+            binding.leadAvatar.text = lead.name.trim().take(1).uppercase().ifEmpty { "?" }
+            binding.leadCompany.text = lead.company
+            binding.leadCompany.beVisibleIf(lead.company.isNotEmpty())
+            binding.leadEmail.text = lead.email
+            binding.leadEmail.beVisibleIf(lead.email.isNotEmpty())
+            binding.leadTagNew.beVisibleIf(lead.lastRecordingUri.isNullOrEmpty())
+            binding.leadTagCard.beVisibleIf(!lead.cardImageUri.isNullOrEmpty())
+            binding.leadTags.beVisibleIf(binding.leadTagNew.isVisible || binding.leadTagCard.isVisible)
             binding.leadSelectedIcon.beVisibleIf(isSelected)
             if (isSelected) {
                 val icon = AppCompatResources.getDrawable(
