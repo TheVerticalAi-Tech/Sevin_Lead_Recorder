@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.core.net.toUri
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getFilenameFromUri
 import org.fossify.commons.extensions.getMimeType
@@ -13,6 +14,8 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.models.Lead
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -25,10 +28,18 @@ object ApiUploader {
     private const val BOUNDARY = "FossifyVoiceRecorderBoundary"
     private const val FIELD_NAME = "name"
     private const val FIELD_NUMBER = "number"
+    private const val FIELD_EMAIL = "email"
+    private const val FIELD_WEBSITE = "website"
+    private const val FIELD_COMPANY = "company"
+    private const val FIELD_LOCATION = "location"
+    private const val FIELD_ADDRESS = "address"
     private const val FIELD_AUDIO = "audio"
+    private const val FIELD_CARD = "card"
     private const val FIELD_FILE = "file"
     private const val DEFAULT_FILE_NAME = "audio.m4a"
+    private const val CARD_FILE_NAME = "business_card.jpg"
     private const val DEFAULT_MIME_TYPE = "application/octet-stream"
+    private const val DEFAULT_IMAGE_MIME_TYPE = "image/jpeg"
 
     @Suppress("TooGenericExceptionCaught")
     fun uploadRecording(
@@ -78,18 +89,17 @@ object ApiUploader {
                 if (lead != null) {
                     writeTextField(output, FIELD_NAME, lead.name)
                     writeTextField(output, FIELD_NUMBER, lead.number)
+                    writeOptionalTextField(output, FIELD_EMAIL, lead.email)
+                    writeOptionalTextField(output, FIELD_WEBSITE, lead.website)
+                    writeOptionalTextField(output, FIELD_COMPANY, lead.company)
+                    writeOptionalTextField(output, FIELD_LOCATION, lead.location)
+                    writeOptionalTextField(output, FIELD_ADDRESS, lead.address)
                 }
 
                 val audioField = if (lead != null) FIELD_AUDIO else FIELD_FILE
-                output.write("--$BOUNDARY\r\n".toByteArray())
-                output.write(
-                    "Content-Disposition: form-data; name=\"$audioField\"; filename=\"$fileName\"\r\n".toByteArray()
-                )
-                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray())
-                openRecordingStream(context, uri, recordingPath).use { input ->
-                    input.copyTo(output, BUFFER_SIZE)
-                }
-                output.write("\r\n--$BOUNDARY--\r\n".toByteArray())
+                writeFilePart(output, audioField, fileName, mimeType, openRecordingStream(context, uri, recordingPath))
+                writeCardImage(context, output, lead)
+                output.write("--$BOUNDARY--\r\n".toByteArray())
             }
 
             val responseCode = connection.responseCode
@@ -101,7 +111,7 @@ object ApiUploader {
         }
     }
 
-    private fun writeTextField(output: java.io.OutputStream, name: String, value: String) {
+    private fun writeTextField(output: OutputStream, name: String, value: String) {
         output.write("--$BOUNDARY\r\n".toByteArray())
         output.write("Content-Disposition: form-data; name=\"$name\"\r\n".toByteArray())
         output.write("Content-Type: text/plain; charset=UTF-8\r\n\r\n".toByteArray())
@@ -109,7 +119,38 @@ object ApiUploader {
         output.write("\r\n".toByteArray())
     }
 
-    private fun openRecordingStream(context: Context, uri: Uri?, recordingPath: String?) =
+    private fun writeOptionalTextField(output: OutputStream, name: String, value: String) {
+        if (value.isNotBlank()) {
+            writeTextField(output, name, value)
+        }
+    }
+
+    private fun writeFilePart(
+        output: OutputStream,
+        fieldName: String,
+        fileName: String,
+        mimeType: String,
+        input: InputStream
+    ) {
+        output.write("--$BOUNDARY\r\n".toByteArray())
+        output.write(
+            "Content-Disposition: form-data; name=\"$fieldName\"; filename=\"$fileName\"\r\n".toByteArray()
+        )
+        output.write("Content-Type: $mimeType\r\n\r\n".toByteArray())
+        input.use { it.copyTo(output, BUFFER_SIZE) }
+        output.write("\r\n".toByteArray())
+    }
+
+    private fun writeCardImage(context: Context, output: OutputStream, lead: Lead?) {
+        val cardImageUri = lead?.cardImageUri?.takeIf { it.isNotEmpty() } ?: return
+        val cardUri = cardImageUri.toUri()
+        val input = context.contentResolver.openInputStream(cardUri)
+            ?: throw IOException("Cannot open card image")
+        val mimeType = context.contentResolver.getType(cardUri) ?: DEFAULT_IMAGE_MIME_TYPE
+        writeFilePart(output, FIELD_CARD, CARD_FILE_NAME, mimeType, input)
+    }
+
+    private fun openRecordingStream(context: Context, uri: Uri?, recordingPath: String?): InputStream =
         uri?.let { context.contentResolver.openInputStream(it) }
             ?: File(recordingPath ?: throw IOException("No audio file selected")).inputStream()
 }

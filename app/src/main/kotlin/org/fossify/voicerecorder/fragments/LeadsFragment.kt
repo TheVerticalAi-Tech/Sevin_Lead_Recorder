@@ -3,9 +3,14 @@ package org.fossify.voicerecorder.fragments
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
+import android.net.Uri
 import android.util.AttributeSet
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.net.toUri
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.fossify.commons.compose.extensions.getActivity
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.extensions.beVisibleIf
@@ -14,6 +19,7 @@ import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.voicerecorder.R
+import org.fossify.voicerecorder.activities.MainActivity
 import org.fossify.voicerecorder.activities.SimpleActivity
 import org.fossify.voicerecorder.adapters.LeadsAdapter
 import org.fossify.voicerecorder.databinding.FragmentLeadsBinding
@@ -21,12 +27,14 @@ import org.fossify.voicerecorder.dialogs.AddLeadDialog
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
 import org.fossify.voicerecorder.helpers.ApiUploader
+import org.fossify.voicerecorder.helpers.BusinessCardParser
 import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
+import org.fossify.voicerecorder.models.LeadDraft
 import org.fossify.voicerecorder.services.RecorderService
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -41,6 +49,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     private var bus: EventBus? = null
     private var mediaPlayer: MediaPlayer? = null
     private var playingLeadId = NO_LEAD_ID
+    private var textRecognizer: TextRecognizer? = null
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -69,13 +78,21 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
                 )
             )
             setColors(primaryColor, primaryColor, primaryColor)
+            setOnClickListener { openAddLeadDialog() }
+        }
+
+        binding.scanCardButton.apply {
+            val primaryColor = context.getProperPrimaryColor()
+            setImageDrawable(
+                AppCompatResources.getDrawable(
+                    context,
+                    org.fossify.commons.R.drawable.ic_camera_vector
+                )
+            )
+            setColors(primaryColor, primaryColor, primaryColor)
             setOnClickListener {
-                val activity = context.getActivity() as? SimpleActivity ?: return@setOnClickListener
-                AddLeadDialog(activity) { lead ->
-                    LeadsHelper.setActiveLead(activity, lead)
-                    EventBus.getDefault().post(Events.ActiveLeadChanged())
-                    refreshLeads()
-                }
+                val activity = context.getActivity() as? MainActivity ?: return@setOnClickListener
+                activity.startCardScan()
             }
         }
 
@@ -90,7 +107,22 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onDestroy() {
         releaseLeadPlayer()
+        textRecognizer?.close()
+        textRecognizer = null
         bus?.unregister(this)
+    }
+
+    private fun openAddLeadDialog(prefill: LeadDraft? = null) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        AddLeadDialog(
+            activity = activity,
+            callback = { lead ->
+                LeadsHelper.setActiveLead(activity, lead)
+                EventBus.getDefault().post(Events.ActiveLeadChanged())
+                refreshLeads()
+            },
+            prefill = prefill
+        )
     }
 
     private fun refreshLeads() {
@@ -98,6 +130,32 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         adapter?.updateItems(leads)
         binding.leadsPlaceholder.beVisibleIf(leads.isEmpty())
         binding.leadsList.beVisibleIf(leads.isNotEmpty())
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun recognizeCard(uri: Uri) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        activity.toast(R.string.scanning_business_card)
+        try {
+            val image = InputImage.fromFilePath(context, uri)
+            val recognizer = textRecognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                .also { textRecognizer = it }
+            recognizer.process(image)
+                .addOnSuccessListener { result ->
+                    if (result.text.isBlank()) {
+                        activity.toast(R.string.no_text_found_on_card)
+                        return@addOnSuccessListener
+                    }
+
+                    val draft = BusinessCardParser.parse(result.text).copy(cardImageUri = uri.toString())
+                    openAddLeadDialog(draft)
+                }
+                .addOnFailureListener {
+                    activity.toast(R.string.card_scan_failed)
+                }
+        } catch (e: Exception) {
+            activity.showErrorToast(e)
+        }
     }
 
     private fun toggleLeadRecording(lead: Lead) {
@@ -233,5 +291,11 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             releaseLeadPlayer()
             refreshLeads()
         }
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotCardImageCapturedEvent(event: Events.CardImageCaptured) {
+        recognizeCard(event.uri)
     }
 }

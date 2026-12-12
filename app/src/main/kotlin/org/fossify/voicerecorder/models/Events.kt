@@ -15,4 +15,5 @@ class Events {
         val duration: Int = 0
     )
     class ActiveLeadChanged internal constructor()
+    class CardImageCaptured internal constructor(val uri: Uri)
 }

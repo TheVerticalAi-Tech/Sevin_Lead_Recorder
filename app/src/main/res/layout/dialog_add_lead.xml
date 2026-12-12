@@ -1,57 +1,161 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/dialog_holder"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingLeft="@dimen/activity_margin"
-    android:paddingTop="@dimen/activity_margin"
-    android:paddingRight="@dimen/activity_margin">
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
 
-    <org.fossify.commons.views.MyTextInputLayout
-        android:id="@+id/lead_name_hint"
+    <LinearLayout
+        android:id="@+id/dialog_holder"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/lead_name"
-        app:boxStrokeErrorColor="@color/color_error"
-        app:errorEnabled="true"
-        app:errorIconDrawable="@null"
-        app:errorTextColor="@color/color_error">
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/activity_margin"
+        android:paddingTop="@dimen/activity_margin"
+        android:paddingRight="@dimen/activity_margin">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/lead_name_value"
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_name_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textPersonName"
-            android:singleLine="true"
-            android:textCursorDrawable="@null"
-            android:textSize="@dimen/bigger_text_size"
-            tools:text="John Doe" />
+            android:hint="@string/lead_name"
+            app:boxStrokeErrorColor="@color/color_error"
+            app:errorEnabled="true"
+            app:errorIconDrawable="@null"
+            app:errorTextColor="@color/color_error">
 
-    </org.fossify.commons.views.MyTextInputLayout>
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_name_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="John Doe" />
 
-    <org.fossify.commons.views.MyTextInputLayout
-        android:id="@+id/lead_number_hint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/normal_margin"
-        android:hint="@string/lead_number"
-        app:boxStrokeErrorColor="@color/color_error"
-        app:errorEnabled="true"
-        app:errorIconDrawable="@null"
-        app:errorTextColor="@color/color_error">
+        </org.fossify.commons.views.MyTextInputLayout>
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/lead_number_value"
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_number_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="phone"
-            android:singleLine="true"
-            android:textCursorDrawable="@null"
-            android:textSize="@dimen/bigger_text_size"
-            tools:text="+1 555 123 4567" />
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_number"
+            app:boxStrokeErrorColor="@color/color_error"
+            app:errorEnabled="true"
+            app:errorIconDrawable="@null"
+            app:errorTextColor="@color/color_error">
 
-    </org.fossify.commons.views.MyTextInputLayout>
-</LinearLayout>
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_number_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="+1 555 123 4567" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_email_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_email">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_email_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textEmailAddress"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="john@example.com" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_website_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_website">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_website_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textUri"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="example.com" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_company_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_company">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_company_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="Example Finance Ltd" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_location_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_location">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_location_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="Chennai, India" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_address_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_address">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_address_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:inputType="textPostalAddress|textMultiLine"
+                android:minLines="2"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="12 Anna Salai, Chennai 600002" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+    </LinearLayout>
+
+</ScrollView>

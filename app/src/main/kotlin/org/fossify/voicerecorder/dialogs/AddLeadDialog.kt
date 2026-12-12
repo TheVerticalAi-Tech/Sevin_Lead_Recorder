@@ -10,12 +10,18 @@ import org.fossify.voicerecorder.activities.SimpleActivity
 import org.fossify.voicerecorder.databinding.DialogAddLeadBinding
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.models.Lead
+import org.fossify.voicerecorder.models.LeadDraft
 
-class AddLeadDialog(private val activity: SimpleActivity, private val callback: (Lead) -> Unit) {
+class AddLeadDialog(
+    private val activity: SimpleActivity,
+    private val callback: (Lead) -> Unit,
+    private val prefill: LeadDraft? = null
+) {
     private val binding by activity.viewBinding(DialogAddLeadBinding::inflate)
     private var dialog: AlertDialog? = null
 
     init {
+        applyPrefill()
         binding.leadNameValue.doAfterTextChanged { validateInputs() }
         binding.leadNumberValue.doAfterTextChanged { validateInputs() }
 
@@ -30,14 +36,36 @@ class AddLeadDialog(private val activity: SimpleActivity, private val callback: 
                             return@setOnClickListener
                         }
 
-                        val name = binding.leadNameValue.text.toString().trim()
-                        val number = binding.leadNumberValue.text.toString().trim()
-                        val lead = LeadsHelper.addLead(activity, name, number)
-                        callback(lead)
+                        callback(saveLead())
                         alertDialog.dismiss()
                     }
                 }
             }
+    }
+
+    private fun applyPrefill() {
+        val draft = prefill ?: return
+        binding.leadNameValue.setText(draft.name)
+        binding.leadNumberValue.setText(draft.number)
+        binding.leadEmailValue.setText(draft.email)
+        binding.leadWebsiteValue.setText(draft.website)
+        binding.leadCompanyValue.setText(draft.company)
+        binding.leadLocationValue.setText(draft.location)
+        binding.leadAddressValue.setText(draft.address)
+    }
+
+    private fun saveLead(): Lead {
+        val draft = LeadDraft(
+            name = binding.leadNameValue.text.toString().trim(),
+            number = binding.leadNumberValue.text.toString().trim(),
+            email = binding.leadEmailValue.text.toString().trim(),
+            website = binding.leadWebsiteValue.text.toString().trim(),
+            company = binding.leadCompanyValue.text.toString().trim(),
+            location = binding.leadLocationValue.text.toString().trim(),
+            address = binding.leadAddressValue.text.toString().trim(),
+            cardImageUri = prefill?.cardImageUri
+        )
+        return LeadsHelper.addLead(activity, draft)
     }
 
     private fun validateInputs(): Boolean {

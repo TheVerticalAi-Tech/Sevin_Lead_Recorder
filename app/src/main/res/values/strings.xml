@@ -32,6 +32,15 @@
     <string name="lead_number">Number</string>
     <string name="lead_name_required">Name is required</string>
     <string name="lead_number_required">Number is required</string>
+    <string name="lead_email">Email</string>
+    <string name="lead_website">Website</string>
+    <string name="lead_company">Company</string>
+    <string name="lead_location">Location</string>
+    <string name="lead_address">Address</string>
+    <string name="scan_business_card">Scan business card</string>
+    <string name="scanning_business_card">Scanning card…</string>
+    <string name="no_text_found_on_card">No text found on the card</string>
+    <string name="card_scan_failed">Could not read the card</string>
     <string name="no_leads_yet">No leads added yet</string>
     <string name="active_lead">Lead: %s</string>
     <string name="record_audio">Record audio</string>

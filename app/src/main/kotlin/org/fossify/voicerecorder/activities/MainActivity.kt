@@ -1,12 +1,18 @@
 package org.fossify.voicerecorder.activities
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import java.io.File
 import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.checkAppSideloading
@@ -41,11 +47,26 @@ import org.greenrobot.eventbus.ThreadMode
 
 class MainActivity : SimpleActivity() {
 
+    companion object {
+        private const val STATE_CARD_URI = "state_card_uri"
+        private const val CARD_FILE_NAME = "business_card.jpg"
+    }
+
     private var bus: EventBus? = null
+    private var pendingCardUri: Uri? = null
 
     override var isSearchBarEnabled = true
 
     private lateinit var binding: ActivityMainBinding
+
+    private val cardScannerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        result ->
+        val cardUri = pendingCardUri
+        pendingCardUri = null
+        if (result.resultCode == Activity.RESULT_OK && cardUri != null) {
+            EventBus.getDefault().post(Events.CardImageCaptured(cardUri))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +84,8 @@ class MainActivity : SimpleActivity() {
 
         if (savedInstanceState == null) {
             deleteExpiredTrashedRecordings()
+        } else {
+            pendingCardUri = savedInstanceState.getString(STATE_CARD_URI)?.toUri()
         }
 
         handlePermission(PERMISSION_RECORD_AUDIO) {
@@ -99,6 +122,11 @@ class MainActivity : SimpleActivity() {
     override fun onPause() {
         super.onPause()
         config.lastUsedViewPagerPage = binding.viewPager.currentItem
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingCardUri?.let { outState.putString(STATE_CARD_URI, it.toString()) }
     }
 
     override fun onDestroy() {
@@ -273,6 +301,25 @@ class MainActivity : SimpleActivity() {
     private fun launchSettings() {
         hideKeyboard()
         startActivity(Intent(applicationContext, SettingsActivity::class.java))
+    }
+
+    fun startCardScan() {
+        try {
+            val cardFile = File(cacheDir, CARD_FILE_NAME)
+            val cardUri = FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.provider", cardFile)
+            pendingCardUri = cardUri
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, cardUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            cardScannerLauncher.launch(intent)
+        } catch (ignored: ActivityNotFoundException) {
+            pendingCardUri = null
+            toast(org.fossify.commons.R.string.no_app_found)
+        } catch (ignored: IllegalArgumentException) {
+            pendingCardUri = null
+            toast(R.string.card_scan_failed)
+        }
     }
 
     private fun launchAbout() {

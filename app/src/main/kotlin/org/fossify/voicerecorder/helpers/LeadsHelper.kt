@@ -3,6 +3,7 @@ package org.fossify.voicerecorder.helpers
 import android.content.Context
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.models.Lead
+import org.fossify.voicerecorder.models.LeadDraft
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -11,6 +12,12 @@ object LeadsHelper {
     private const val ID = "id"
     private const val NAME = "name"
     private const val NUMBER = "number"
+    private const val EMAIL = "email"
+    private const val WEBSITE = "website"
+    private const val LOCATION = "location"
+    private const val ADDRESS = "address"
+    private const val COMPANY = "company"
+    private const val CARD_IMAGE_URI = "card_image_uri"
     private const val LAST_RECORDING_URI = "last_recording_uri"
     private const val LAST_RECORDING_DURATION = "last_recording_duration"
 
@@ -27,6 +34,12 @@ object LeadsHelper {
                             id = item.optLong(ID),
                             name = name,
                             number = item.optString(NUMBER),
+                            email = item.optString(EMAIL),
+                            website = item.optString(WEBSITE),
+                            location = item.optString(LOCATION),
+                            address = item.optString(ADDRESS),
+                            company = item.optString(COMPANY),
+                            cardImageUri = item.optString(CARD_IMAGE_URI).takeIf { it.isNotEmpty() },
                             lastRecordingUri = item.optString(LAST_RECORDING_URI).takeIf { it.isNotEmpty() },
                             lastRecordingDuration = item.optInt(LAST_RECORDING_DURATION)
                         )
@@ -45,6 +58,12 @@ object LeadsHelper {
                 put(ID, lead.id)
                 put(NAME, lead.name)
                 put(NUMBER, lead.number)
+                put(EMAIL, lead.email)
+                put(WEBSITE, lead.website)
+                put(LOCATION, lead.location)
+                put(ADDRESS, lead.address)
+                put(COMPANY, lead.company)
+                put(CARD_IMAGE_URI, lead.cardImageUri ?: "")
                 put(LAST_RECORDING_URI, lead.lastRecordingUri ?: "")
                 put(LAST_RECORDING_DURATION, lead.lastRecordingDuration)
             }
@@ -53,9 +72,19 @@ object LeadsHelper {
         context.config.leadsJson = array.toString()
     }
 
-    fun addLead(context: Context, name: String, number: String): Lead {
+    fun addLead(context: Context, draft: LeadDraft): Lead {
         val leads = getLeads(context)
-        val lead = Lead(System.currentTimeMillis(), name, number)
+        val lead = Lead(
+            id = System.currentTimeMillis(),
+            name = draft.name,
+            number = draft.number,
+            email = draft.email,
+            website = draft.website,
+            location = draft.location,
+            address = draft.address,
+            company = draft.company,
+            cardImageUri = draft.cardImageUri
+        )
         leads.add(lead)
         saveLeads(context, leads)
         return lead

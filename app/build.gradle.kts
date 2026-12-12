@@ -145,5 +145,6 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.tandroidlame)
     implementation(libs.autofittextview)
+    implementation(libs.mlkit.text.recognition)
     detektPlugins(libs.compose.detekt)
 }
