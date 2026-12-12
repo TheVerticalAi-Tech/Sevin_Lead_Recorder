@@ -18,6 +18,7 @@ object LeadsHelper {
     private const val ADDRESS = "address"
     private const val COMPANY = "company"
     private const val CARD_IMAGE_URI = "card_image_uri"
+    private const val CARD_BACK_IMAGE_URI = "card_back_image_uri"
     private const val LAST_RECORDING_URI = "last_recording_uri"
     private const val LAST_RECORDING_DURATION = "last_recording_duration"
 
@@ -40,6 +41,7 @@ object LeadsHelper {
                             address = item.optString(ADDRESS),
                             company = item.optString(COMPANY),
                             cardImageUri = item.optString(CARD_IMAGE_URI).takeIf { it.isNotEmpty() },
+                            cardBackImageUri = item.optString(CARD_BACK_IMAGE_URI).takeIf { it.isNotEmpty() },
                             lastRecordingUri = item.optString(LAST_RECORDING_URI).takeIf { it.isNotEmpty() },
                             lastRecordingDuration = item.optInt(LAST_RECORDING_DURATION)
                         )
@@ -64,6 +66,7 @@ object LeadsHelper {
                 put(ADDRESS, lead.address)
                 put(COMPANY, lead.company)
                 put(CARD_IMAGE_URI, lead.cardImageUri ?: "")
+                put(CARD_BACK_IMAGE_URI, lead.cardBackImageUri ?: "")
                 put(LAST_RECORDING_URI, lead.lastRecordingUri ?: "")
                 put(LAST_RECORDING_DURATION, lead.lastRecordingDuration)
             }
@@ -83,7 +86,8 @@ object LeadsHelper {
             location = draft.location,
             address = draft.address,
             company = draft.company,
-            cardImageUri = draft.cardImageUri
+            cardImageUri = draft.cardImageUri,
+            cardBackImageUri = draft.cardBackImageUri
         )
         leads.add(lead)
         saveLeads(context, leads)

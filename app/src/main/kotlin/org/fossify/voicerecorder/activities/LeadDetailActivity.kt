@@ -109,6 +109,14 @@ class LeadDetailActivity : SimpleActivity() {
             }
         }
 
+        val cardBackUri = currentLead.cardBackImageUri?.toUri()
+        binding.leadDetailCardBackImage.apply {
+            beVisibleIf(cardBackUri != null)
+            if (cardBackUri != null) {
+                setImageURI(cardBackUri)
+            }
+        }
+
         val hasEmail = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, currentLead.email)
         val hasPhone = bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, currentLead.number)
         val hasWebsite = bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, currentLead.website)

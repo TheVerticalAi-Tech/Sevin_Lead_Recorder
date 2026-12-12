@@ -39,6 +39,8 @@
     <string name="lead_location">Location</string>
     <string name="lead_address">Address</string>
     <string name="scan_business_card">Scan business card</string>
+    <string name="scan_card_front">Scan the front side of the card</string>
+    <string name="scan_card_back">Now scan the back side of the card</string>
     <string name="scanning_business_card">Scanning card…</string>
     <string name="no_text_found_on_card">No text found on the card</string>
     <string name="card_scan_failed">Could not read the card</string>

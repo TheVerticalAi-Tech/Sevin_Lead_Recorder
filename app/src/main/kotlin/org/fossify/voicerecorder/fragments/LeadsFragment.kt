@@ -176,31 +176,67 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private fun recognizeCard(uri: Uri) {
+    private fun recognizeCards(frontUri: Uri, backUri: Uri?) {
         val activity = context.getActivity() as? SimpleActivity ?: return
         activity.toast(R.string.scanning_business_card)
+        processCard(frontUri) { frontDraft ->
+            if (backUri == null) {
+                finishCardScan(frontDraft, frontUri, null)
+            } else {
+                processCard(backUri) { backDraft ->
+                    finishCardScan(mergeDrafts(frontDraft, backDraft), frontUri, backUri)
+                }
+            }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun processCard(uri: Uri, callback: (LeadDraft) -> Unit) {
         try {
             val image = InputImage.fromFilePath(context, uri)
             val recognizer = textRecognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 .also { textRecognizer = it }
             recognizer.process(image)
                 .addOnSuccessListener { result ->
-                    if (result.text.isBlank()) {
-                        activity.toast(R.string.no_text_found_on_card)
-                        return@addOnSuccessListener
+                    val draft = if (result.text.isBlank()) {
+                        LeadDraft()
+                    } else {
+                        BusinessCardParser.parse(result.text)
                     }
-
-                    val draft = BusinessCardParser.parse(result.text).copy(cardImageUri = uri.toString())
-                    openAddLeadDialog(draft)
+                    callback(draft)
                 }
-                .addOnFailureListener {
-                    activity.toast(R.string.card_scan_failed)
-                }
+                .addOnFailureListener { callback(LeadDraft()) }
         } catch (e: Exception) {
-            activity.showErrorToast(e)
+            context.showErrorToast(e)
+            callback(LeadDraft())
         }
     }
+
+    private fun finishCardScan(draft: LeadDraft, frontUri: Uri, backUri: Uri?) {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        if (draft.hasNoDetails()) {
+            activity.toast(R.string.no_text_found_on_card)
+            return
+        }
+
+        openAddLeadDialog(
+            draft.copy(cardImageUri = frontUri.toString(), cardBackImageUri = backUri?.toString())
+        )
+    }
+
+    private fun mergeDrafts(front: LeadDraft, back: LeadDraft) = LeadDraft(
+        name = front.name.ifEmpty { back.name },
+        number = front.number.ifEmpty { back.number },
+        email = front.email.ifEmpty { back.email },
+        website = front.website.ifEmpty { back.website },
+        location = front.location.ifEmpty { back.location },
+        address = front.address.ifEmpty { back.address },
+        company = front.company.ifEmpty { back.company }
+    )
+
+    private fun LeadDraft.hasNoDetails(): Boolean =
+        name.isEmpty() && number.isEmpty() && email.isEmpty() && website.isEmpty() &&
+            location.isEmpty() && address.isEmpty() && company.isEmpty()
 
     private fun toggleLeadRecording(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return
@@ -340,6 +376,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotCardImageCapturedEvent(event: Events.CardImageCaptured) {
-        recognizeCard(event.uri)
+        recognizeCards(event.uri, event.backUri)
     }
 }

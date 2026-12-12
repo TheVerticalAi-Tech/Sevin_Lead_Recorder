@@ -10,6 +10,7 @@ data class Lead(
     val address: String = "",
     val company: String = "",
     val cardImageUri: String? = null,
+    val cardBackImageUri: String? = null,
     val lastRecordingUri: String? = null,
     val lastRecordingDuration: Int = 0
 )
@@ -22,5 +23,6 @@ data class LeadDraft(
     val location: String = "",
     val address: String = "",
     val company: String = "",
-    val cardImageUri: String? = null
+    val cardImageUri: String? = null,
+    val cardBackImageUri: String? = null
 )

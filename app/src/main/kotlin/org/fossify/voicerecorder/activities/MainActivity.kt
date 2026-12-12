@@ -50,23 +50,32 @@ class MainActivity : SimpleActivity() {
 
     companion object {
         private const val STATE_CARD_URI = "state_card_uri"
-        private const val CARD_FILE_NAME = "business_card.jpg"
+        private const val CARD_FRONT_FILE_NAME = "business_card.jpg"
+        private const val CARD_BACK_FILE_NAME = "business_card_back.jpg"
     }
 
     private var bus: EventBus? = null
-    private var pendingCardUri: Uri? = null
+    private var pendingFrontUri: Uri? = null
 
     override var isSearchBarEnabled = true
 
     private lateinit var binding: ActivityMainBinding
 
-    private val cardScannerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    private val frontCardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         result ->
-        val cardUri = pendingCardUri
-        pendingCardUri = null
-        if (result.resultCode == Activity.RESULT_OK && cardUri != null) {
-            EventBus.getDefault().post(Events.CardImageCaptured(cardUri))
+        if (result.resultCode == Activity.RESULT_OK) {
+            pendingFrontUri = getCardUri(CARD_FRONT_FILE_NAME)
+            toast(R.string.scan_card_back)
+            launchBackCardCapture()
         }
+    }
+
+    private val backCardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        result ->
+        val frontUri = pendingFrontUri ?: return@registerForActivityResult
+        pendingFrontUri = null
+        val backUri = if (result.resultCode == Activity.RESULT_OK) getCardUri(CARD_BACK_FILE_NAME) else null
+        EventBus.getDefault().post(Events.CardImageCaptured(frontUri, backUri))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +96,7 @@ class MainActivity : SimpleActivity() {
         if (savedInstanceState == null) {
             deleteExpiredTrashedRecordings()
         } else {
-            pendingCardUri = savedInstanceState.getString(STATE_CARD_URI)?.toUri()
+            pendingFrontUri = savedInstanceState.getString(STATE_CARD_URI)?.toUri()
         }
 
         handlePermission(PERMISSION_RECORD_AUDIO) {
@@ -128,7 +137,7 @@ class MainActivity : SimpleActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        pendingCardUri?.let { outState.putString(STATE_CARD_URI, it.toString()) }
+        pendingFrontUri?.let { outState.putString(STATE_CARD_URI, it.toString()) }
     }
 
     override fun onDestroy() {
@@ -316,21 +325,40 @@ class MainActivity : SimpleActivity() {
 
     fun startCardScan() {
         try {
-            val cardFile = File(cacheDir, CARD_FILE_NAME)
-            val cardUri = FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.provider", cardFile)
-            pendingCardUri = cardUri
-            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                putExtra(MediaStore.EXTRA_OUTPUT, cardUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-            cardScannerLauncher.launch(intent)
+            toast(R.string.scan_card_front)
+            frontCardLauncher.launch(createCardCaptureIntent(getCardUri(CARD_FRONT_FILE_NAME)))
         } catch (ignored: ActivityNotFoundException) {
-            pendingCardUri = null
+            pendingFrontUri = null
             toast(org.fossify.commons.R.string.no_app_found)
         } catch (ignored: IllegalArgumentException) {
-            pendingCardUri = null
+            pendingFrontUri = null
             toast(R.string.card_scan_failed)
         }
+    }
+
+    private fun launchBackCardCapture() {
+        try {
+            backCardLauncher.launch(createCardCaptureIntent(getCardUri(CARD_BACK_FILE_NAME)))
+        } catch (ignored: ActivityNotFoundException) {
+            postFrontCardOnly()
+            toast(org.fossify.commons.R.string.no_app_found)
+        } catch (ignored: IllegalArgumentException) {
+            postFrontCardOnly()
+            toast(R.string.card_scan_failed)
+        }
+    }
+
+    private fun postFrontCardOnly() {
+        pendingFrontUri?.let { EventBus.getDefault().post(Events.CardImageCaptured(it)) }
+        pendingFrontUri = null
+    }
+
+    private fun getCardUri(fileName: String): Uri =
+        FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.provider", File(cacheDir, fileName))
+
+    private fun createCardCaptureIntent(uri: Uri) = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+        putExtra(MediaStore.EXTRA_OUTPUT, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
     private fun launchAbout() {

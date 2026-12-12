@@ -55,7 +55,8 @@ class AddLeadDialog(
                 location = it.location,
                 address = it.address,
                 company = it.company,
-                cardImageUri = it.cardImageUri
+                cardImageUri = it.cardImageUri,
+                cardBackImageUri = it.cardBackImageUri
             )
         } ?: return
         binding.leadNameValue.setText(draft.name)
@@ -98,7 +99,8 @@ class AddLeadDialog(
             company = company,
             location = location,
             address = address,
-            cardImageUri = prefill?.cardImageUri
+            cardImageUri = prefill?.cardImageUri,
+            cardBackImageUri = prefill?.cardBackImageUri
         )
         return LeadsHelper.addLead(activity, draft)
     }

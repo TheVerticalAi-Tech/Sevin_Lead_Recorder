@@ -65,6 +65,16 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/lead_detail_card_back_image"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:layout_marginTop="@dimen/small_margin"
+                android:contentDescription="@string/business_card"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <TextView
                 android:id="@+id/lead_detail_contact_label"
                 style="@style/SettingsSectionLabelStyle"

@@ -35,9 +35,11 @@ object ApiUploader {
     private const val FIELD_ADDRESS = "address"
     private const val FIELD_AUDIO = "audio"
     private const val FIELD_CARD = "card"
+    private const val FIELD_CARD_BACK = "card_back"
     private const val FIELD_FILE = "file"
     private const val DEFAULT_FILE_NAME = "audio.m4a"
     private const val CARD_FILE_NAME = "business_card.jpg"
+    private const val CARD_BACK_FILE_NAME = "business_card_back.jpg"
     private const val DEFAULT_MIME_TYPE = "application/octet-stream"
     private const val DEFAULT_IMAGE_MIME_TYPE = "image/jpeg"
 
@@ -142,12 +144,23 @@ object ApiUploader {
     }
 
     private fun writeCardImage(context: Context, output: OutputStream, lead: Lead?) {
-        val cardImageUri = lead?.cardImageUri?.takeIf { it.isNotEmpty() } ?: return
-        val cardUri = cardImageUri.toUri()
+        writeCardImagePart(context, output, lead?.cardImageUri, FIELD_CARD, CARD_FILE_NAME)
+        writeCardImagePart(context, output, lead?.cardBackImageUri, FIELD_CARD_BACK, CARD_BACK_FILE_NAME)
+    }
+
+    private fun writeCardImagePart(
+        context: Context,
+        output: OutputStream,
+        cardImageUri: String?,
+        fieldName: String,
+        fileName: String
+    ) {
+        val imageUri = cardImageUri?.takeIf { it.isNotEmpty() } ?: return
+        val cardUri = imageUri.toUri()
         val input = context.contentResolver.openInputStream(cardUri)
             ?: throw IOException("Cannot open card image")
         val mimeType = context.contentResolver.getType(cardUri) ?: DEFAULT_IMAGE_MIME_TYPE
-        writeFilePart(output, FIELD_CARD, CARD_FILE_NAME, mimeType, input)
+        writeFilePart(output, fieldName, fileName, mimeType, input)
     }
 
     private fun openRecordingStream(context: Context, uri: Uri?, recordingPath: String?): InputStream =
