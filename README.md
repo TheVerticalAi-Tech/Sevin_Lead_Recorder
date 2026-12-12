@@ -1,53 +1,79 @@
-# Fossify Voice Recorder
+# Sevi
 
 <img alt="Logo" src="graphics/icon.webp" width="120" />
 
-<a href="https://play.google.com/store/apps/details?id=org.fossify.voicerecorder"><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' height=80/></a> <a href="https://f-droid.org/packages/org.fossify.voicerecorder/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.svg" alt="Get it on F-Droid" height=80/></a> <a href="https://apt.izzysoft.de/fdroid/index/apk/org.fossify.voicerecorder"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height=80/></a>
+**Sevi** is a voice recorder with built-in lead management — record audio, attach it to your leads, scan business cards, and send everything straight to your API from one app.
 
-Introducing Fossify Voice Recorder – where capturing crystal-clear audio and preserving precious moments is effortless and enjoyable. Seamlessly blend
-simplicity with functionality as you embark on a journey of seamless recording experiences tailored to your needs.
+Built for salespeople, field teams, and anyone who follows up with people by phone: capture the conversation context, keep every lead's details in one place, and push lead + audio + business card to your backend in a single upload.
 
-**🔊 HIGH-QUALITY AUDIO CAPTURE:**  
-Remember every word, every note, and every emotion with pristine audio quality. Fossify Voice Recorder empowers you to capture high-fidelity recordings
-effortlessly, ensuring that every detail is preserved with clarity and precision.
+## 📞 Lead management
 
-**🎙️ VERSATILE RECORDING OPTIONS:**  
-From voice memos to musical inspirations, this intuitive app transforms your device into a versatile recording studio. Explore the freedom to document your
-surroundings and unleash your creativity with ease.
+- **Leads tab** — create leads with name, phone number, email, website, company, location, and address; search and sort them from one list.
+- **Record per lead** — tap the mic on any lead to record audio directly against it. Only one lead recording runs at a time, and the active lead is shown on the recorder screen.
+- **Play back instantly** — the latest recording for each lead plays inline from the list, with its duration.
+- **Send lead + audio** — one tap uploads the lead's details and its recording to your configured API endpoint as a multipart request (`name`, `number`, `email`, `website`, `company`, `location`, `address`, `audio`, and `card`).
+- **Lead details page** — tap a lead to see everything: contact information, company details, location, the scanned business card photo, and the last recording with a play/pause button. Edit any field from the toolbar.
 
-**🚀 NO-FUSS FUNCTIONALITY:**  
-Enjoy a clutter-free experience with Fossify Voice Recorder. Say goodbye to unnecessary features and hello to a streamlined interface designed for intuitive
-navigation and seamless recording.
+## 💳 Business card scanning
 
-**📊 INTUITIVE VISUALIZATION:**  
-Immerse yourself in the recording process with real-time sound volume visualization. Experience the thrill of monitoring your recordings with a sleek,
-interactive display that enhances your recording experience.
+- Tap the **camera FAB** on the Leads tab and photograph a business card with the system camera.
+- **ML Kit text recognition** (bundled, on-device) reads the card and smart-parses it into email, phone, website, address, company, and person name.
+- The parsed values **prefill the Add Lead form** — review, adjust, save. The card photo is stored with the lead and uploaded alongside the audio.
 
-**🔒 PRIVACY-FIRST APPROACH:**  
-Rest easy knowing that your privacy is our priority. Fossify Voice Recorder operates offline, ensuring maximum privacy, security, and stability without the need
-for internet access. Your recordings remain confidential and under your control at all times.
+## 🎙️ Recording
 
-**🎨 CUSTOMIZABLE INTERFACE:**  
-Personalize your recording experience with customizable colors and themes. Embrace the sleek elegance of material design and dark theme options, offering a
-visually stunning experience tailored to your preferences.
+- **High-quality capture** — AAC, Opus, MP3 (LAME), OGG and M4A output with configurable bitrate, sample rate, and audio source (mic, camcorder, voice recognition, and more).
+- **Full transport controls** — start, pause, resume, and stop from the notification or the app; live amplitude visualizer while recording.
+- **Works in the background** — recordings run as a foreground service with a persistent notification, plus an optional home-screen widget.
+- **Smart filenames** — fully customizable filename patterns with date/time placeholders.
+- **Recycle bin** — deleted recordings are restorable until you empty the bin.
 
-**🤝 USER-FRIENDLY FEATURES:**  
-Discover intuitive functionalities like customizable filename formats and practical widgets for quick recordings. With Fossify Voice Recorder, the power to
-record is in your hands.
+## ⚙️ Settings
 
-**🌐 AD-FREE & OPEN-SOURCE:**  
-Say goodbye to intrusive ads and unnecessary permissions. Fossify Voice Recorder is ad-free, fully open-source, and grants you the freedom to use the app as you
-please, without compromise.
+- **API endpoint** — point Sevi at your backend (`http://` or `https://`); validated before saving.
+- Save location, filename pattern, bitrate, sample rate, audio source, microphone mode.
+- Start-recording-on-launch, keep-screen-on, recycle-bin behavior.
+- Theme customization with Material You dynamic colors and dark theme.
 
-Capture moments, preserve memories, and unleash your creativity with Fossify Voice Recorder. Download now and experience recording like never before.
+## 🔒 Privacy first
 
-➡️ Explore more Fossify apps: https://www.fossify.org<br>
-➡️ Open-Source Code: https://www.github.com/FossifyOrg<br>
-➡️ Join the community on Reddit: https://www.reddit.com/r/Fossify<br>
-➡️ Connect on Telegram: https://t.me/Fossify
+Sevi stores recordings and leads **locally on your device** and only talks to the API endpoint *you* configure. No ads, no tracking, no unnecessary permissions. The app is fully open-source under GPLv3.
 
-<div align="center">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" width="30%">
-</div>
+## 🛠️ Build
+
+```bash
+# debug APK (F-Droid flavor)
+./gradlew assembleFossDebug
+
+# release
+./gradlew assembleFossRelease
+./gradlew bundleGplayRelease
+```
+
+- JDK 17+, Android SDK via `local.properties` / `ANDROID_HOME`
+- Two flavors: `foss` and `gplay` (Play build disables donations)
+- CI runs `./gradlew :app:testFossDebugUnitTest`, `./gradlew detekt`, `./gradlew lint`
+- Kotlin, classic Views + ViewBinding, single `:app` module; shared UI/theming from `org.fossify:commons`
+
+## 📁 Project layout
+
+```
+app/src/main/kotlin/org/fossify/voicerecorder/
+├── activities/      # MainActivity, LeadDetailActivity, SettingsActivity, …
+├── adapters/        # LeadsAdapter, RecordingsAdapter
+├── dialogs/         # AddLeadDialog, ApiEndpointDialog, rename/delete dialogs
+├── fragments/       # Recorder, Player, Leads, Trash tabs
+├── helpers/         # LeadsHelper, ApiUploader, BusinessCardParser, Config
+├── models/          # Lead, LeadDraft, Recording, EventBus events
+├── recorder/        # MediaRecorderWrapper (AAC/Opus), Mp3Recorder (LAME)
+└── services/        # RecorderService (foreground recording)
+```
+
+## Credits
+
+Sevi is a fork of [Fossify Voice Recorder](https://github.com/FossifyOrg/Voice-Recorder), based on the Fossify open-source ecosystem.
+
+➡️ Original Fossify project: https://www.fossify.org<br>
+➡️ Open-Source code: https://www.github.com/FossifyOrg
+
+License: [GNU GPLv3](LICENSE)
