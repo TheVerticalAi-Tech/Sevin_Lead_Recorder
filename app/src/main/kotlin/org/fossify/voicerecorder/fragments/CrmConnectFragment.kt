@@ -3,9 +3,6 @@ package org.fossify.voicerecorder.fragments
 import android.app.Activity
 import android.content.Context
 import android.util.AttributeSet
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
@@ -29,9 +26,6 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val topInset = ViewCompat.getRootWindowInsets(this)
-            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-        binding.crmHeader.updatePadding(top = binding.crmHeader.paddingTop + topInset)
         binding.crmEndpointValue.setText(context.config.uploadApiUrl)
         binding.crmEndpointValue.doAfterTextChanged { validate() }
         binding.crmSaveButton.setDebouncedClickListener { save() }

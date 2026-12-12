@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +17,6 @@ import androidx.core.net.toUri
 import java.io.File
 import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
-import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -208,7 +208,13 @@ class MainActivity : SimpleActivity() {
 
     private fun updateMainMenuVisibility(position: Int) {
         // the Leads and CRM connect tabs have their own header
-        binding.mainMenu.beVisibleIf(position != LEADS_PAGE && position != CRM_PAGE)
+        // Collapse the bar instead of using GONE: a GONE view keeps its last bounds and the
+        // scrolling-view behavior would keep offsetting the page below it.
+        val show = position != LEADS_PAGE && position != CRM_PAGE
+        binding.mainMenu.layoutParams = binding.mainMenu.layoutParams.apply {
+            height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+        }
+        binding.mainMenu.visibility = if (show) View.VISIBLE else View.INVISIBLE
     }
 
     private fun updateMenuColors() {

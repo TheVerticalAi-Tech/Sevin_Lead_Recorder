@@ -4,9 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.AttributeSet
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.core.net.toUri
 import com.google.mlkit.vision.common.InputImage
@@ -101,8 +98,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun setupHeader() {
-        val topInset = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-        binding.leadsHeader.updatePadding(top = binding.leadsHeader.paddingTop + topInset)
         binding.addLeadButton.setOnClickListener { openAddLeadDialog() }
         binding.leadsSearch.doAfterTextChanged {
             searchQuery = it?.toString().orEmpty().trim()

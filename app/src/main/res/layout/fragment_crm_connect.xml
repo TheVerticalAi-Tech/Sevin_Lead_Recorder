@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="@dimen/activity_margin"
-        android:paddingTop="@dimen/normal_margin"
+        android:paddingTop="24dp"
         android:paddingEnd="@dimen/activity_margin"
         app:layout_constraintTop_toTopOf="parent">
 
