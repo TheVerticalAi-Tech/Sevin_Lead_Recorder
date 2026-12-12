@@ -13,7 +13,6 @@ import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ItemLeadBinding
-import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.models.Lead
 
@@ -22,14 +21,15 @@ class LeadsAdapter(
     private val onLeadClick: (Lead) -> Unit,
     private val onRecordClick: (Lead) -> Unit,
     private val onSendClick: (Lead) -> Unit,
-    private val onPlayClick: (Lead) -> Unit
+    private val onPlayClick: (Lead) -> Unit,
+    private val onSelectionChanged: (Int) -> Unit
 ) : RecyclerView.Adapter<LeadsAdapter.LeadViewHolder>() {
     private companion object {
         const val SEND_BUTTON_DISABLED_ALPHA = 0.4f
     }
 
     private val leads = ArrayList<Lead>()
-    private var activeLeadId = NO_LEAD_ID
+    private val selectedIds = LinkedHashSet<Long>()
     private var recordingLeadId = NO_LEAD_ID
     private var playingLeadId = NO_LEAD_ID
 
@@ -37,8 +37,22 @@ class LeadsAdapter(
     fun updateItems(newItems: List<Lead>) {
         leads.clear()
         leads.addAll(newItems)
-        activeLeadId = LeadsHelper.getActiveLead(context)?.id ?: NO_LEAD_ID
+        selectedIds.retainAll { id -> newItems.any { it.id == id } }
         notifyDataSetChanged()
+    }
+
+    fun getSelectedLeads() = leads.filter { it.id in selectedIds }
+
+    fun getSelectedCount() = selectedIds.size
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun clearSelection() {
+        if (selectedIds.isEmpty()) {
+            return
+        }
+        selectedIds.clear()
+        notifyDataSetChanged()
+        onSelectionChanged(0)
     }
 
     fun setRecordingLeadId(leadId: Long) {
@@ -68,6 +82,17 @@ class LeadsAdapter(
 
     override fun getItemCount() = leads.size
 
+    private fun toggleSelection(lead: Lead) {
+        if (!selectedIds.remove(lead.id)) {
+            selectedIds.add(lead.id)
+        }
+        val index = leads.indexOfFirst { it.id == lead.id }
+        if (index != -1) {
+            notifyItemChanged(index)
+        }
+        onSelectionChanged(selectedIds.size)
+    }
+
     inner class LeadViewHolder(private val binding: ItemLeadBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(lead: Lead) {
             bindSelection(lead)
@@ -75,16 +100,25 @@ class LeadsAdapter(
             bindRecording(lead)
 
             binding.root.setOnClickListener {
-                onLeadClick(lead)
+                if (selectedIds.isNotEmpty()) {
+                    toggleSelection(lead)
+                } else {
+                    onLeadClick(lead)
+                }
+            }
+
+            binding.root.setOnLongClickListener {
+                toggleSelection(lead)
+                true
             }
         }
 
         private fun bindSelection(lead: Lead) {
-            val isActive = lead.id == activeLeadId
+            val isSelected = lead.id in selectedIds
             binding.leadName.text = lead.name
             binding.leadNumber.text = lead.number
-            binding.leadSelectedIcon.beVisibleIf(isActive)
-            if (isActive) {
+            binding.leadSelectedIcon.beVisibleIf(isSelected)
+            if (isSelected) {
                 val icon = AppCompatResources.getDrawable(
                     context,
                     org.fossify.commons.R.drawable.ic_check_circle_vector

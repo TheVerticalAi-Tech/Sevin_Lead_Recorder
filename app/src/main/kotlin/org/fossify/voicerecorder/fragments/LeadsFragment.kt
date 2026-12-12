@@ -68,9 +68,16 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             onLeadClick = { lead -> openLeadDetails(lead) },
             onRecordClick = { lead -> toggleLeadRecording(lead) },
             onSendClick = { lead -> sendLeadAudio(lead) },
-            onPlayClick = { lead -> toggleLeadPlayback(lead) }
+            onPlayClick = { lead -> toggleLeadPlayback(lead) },
+            onSelectionChanged = { count -> updateSelectionBar(count) }
         )
         binding.leadsList.adapter = adapter
+        binding.selectionClear.setOnClickListener {
+            adapter?.clearSelection()
+        }
+        binding.selectionSend.setOnClickListener {
+            sendSelectedLeads()
+        }
         binding.addLeadButton.apply {
             val primaryColor = context.getProperPrimaryColor()
             setImageDrawable(
@@ -142,6 +149,47 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         adapter?.updateItems(leads)
         binding.leadsPlaceholder.beVisibleIf(leads.isEmpty())
         binding.leadsList.beVisibleIf(leads.isNotEmpty())
+        updateSelectionBar(adapter?.getSelectedCount() ?: 0)
+    }
+
+    private fun updateSelectionBar(count: Int) {
+        binding.selectionBar.beVisibleIf(count > 0)
+        binding.selectionCount.text = context.getString(R.string.leads_selected, count)
+    }
+
+    private fun sendSelectedLeads() {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        val selectedLeads = adapter?.getSelectedLeads().orEmpty()
+        if (selectedLeads.isEmpty()) {
+            return
+        }
+
+        if (activity.config.uploadApiUrl.isBlank()) {
+            activity.toast(R.string.api_endpoint_not_configured)
+            return
+        }
+
+        val leadsWithRecording = selectedLeads.filter { !it.lastRecordingUri.isNullOrEmpty() }
+        if (leadsWithRecording.isEmpty()) {
+            activity.toast(R.string.no_recordings_in_selection)
+            return
+        }
+
+        activity.toast(R.string.sending_audio)
+        var successCount = 0
+        var finishedCount = 0
+        leadsWithRecording.forEach { lead ->
+            ApiUploader.uploadRecording(activity, lead.lastRecordingUri?.toUri(), null, lead) { success ->
+                if (success) {
+                    successCount++
+                }
+                finishedCount++
+                if (finishedCount == leadsWithRecording.size) {
+                    activity.toast(activity.getString(R.string.selection_sent, successCount, leadsWithRecording.size))
+                    adapter?.clearSelection()
+                }
+            }
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")

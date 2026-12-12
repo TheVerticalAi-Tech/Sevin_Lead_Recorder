@@ -51,6 +51,11 @@
     <string name="no_recording_yet">No recording yet</string>
     <string name="business_card">Business card</string>
     <string name="no_leads_yet">No leads added yet</string>
+    <string name="leads_selected">%d selected</string>
+    <string name="clear_selection">Clear</string>
+    <string name="send_selected">Send</string>
+    <string name="selection_sent">%1$d of %2$d sent</string>
+    <string name="no_recordings_in_selection">Selected leads have no recordings</string>
     <string name="active_lead">Lead: %s</string>
     <string name="record_audio">Record audio</string>
     <string name="stop_recording">Stop recording</string>
