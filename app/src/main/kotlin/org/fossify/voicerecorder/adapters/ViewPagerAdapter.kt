@@ -8,18 +8,15 @@ import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.SimpleActivity
 import org.fossify.voicerecorder.fragments.MyViewPagerFragment
 import org.fossify.voicerecorder.fragments.PlayerFragment
-import org.fossify.voicerecorder.fragments.TrashFragment
 
 class ViewPagerAdapter(
-    private val activity: SimpleActivity,
-    val showRecycleBin: Boolean
+    private val activity: SimpleActivity
 ) : PagerAdapter() {
     companion object {
         const val LEADS_PAGE = 1
         const val PLAYER_PAGE = 2
-        const val TRASH_PAGE = 3
-        const val PAGE_COUNT = 3
-        const val PAGE_COUNT_WITH_RECYCLE_BIN = 4
+        const val CRM_PAGE = 3
+        const val PAGE_COUNT = 4
     }
 
     private val fragments = SparseArray<MyViewPagerFragment>()
@@ -29,7 +26,7 @@ class ViewPagerAdapter(
             0 -> R.layout.fragment_recorder
             1 -> R.layout.fragment_leads
             2 -> R.layout.fragment_player
-            3 -> R.layout.fragment_trash
+            3 -> R.layout.fragment_crm_connect
             else -> throw IllegalArgumentException("Invalid position. Count = $count, requested position = $position")
         }
 
@@ -44,7 +41,7 @@ class ViewPagerAdapter(
         container.removeView(item as View)
     }
 
-    override fun getCount() = if (showRecycleBin) PAGE_COUNT_WITH_RECYCLE_BIN else PAGE_COUNT
+    override fun getCount() = PAGE_COUNT
 
     override fun isViewFromObject(view: View, item: Any) = view == item
 
@@ -62,15 +59,9 @@ class ViewPagerAdapter(
 
     fun finishActMode() {
         (fragments[PLAYER_PAGE] as? PlayerFragment)?.finishActMode()
-        if (showRecycleBin) {
-            (fragments[TRASH_PAGE] as? TrashFragment)?.finishActMode()
-        }
     }
 
     fun searchTextChanged(text: String) {
         (fragments[PLAYER_PAGE] as? PlayerFragment)?.onSearchTextChanged(text)
-        if (showRecycleBin) {
-            (fragments[TRASH_PAGE] as? TrashFragment)?.onSearchTextChanged(text)
-        }
     }
 }

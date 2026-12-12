@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +37,7 @@ import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
+import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.CRM_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.LEADS_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.PLAYER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
@@ -52,6 +54,7 @@ import org.greenrobot.eventbus.ThreadMode
 class MainActivity : SimpleActivity() {
 
     companion object {
+        private const val SPACER_TAB = 2
         private const val STATE_CARD_URI = "state_card_uri"
         private const val CARD_FRONT_FILE_NAME = "business_card.jpg"
         private const val CARD_BACK_FILE_NAME = "business_card_back.jpg"
@@ -126,9 +129,7 @@ class MainActivity : SimpleActivity() {
     override fun onResume() {
         super.onResume()
         updateMenuColors()
-        if (getPagerAdapter()?.showRecycleBin != config.useRecycleBin) {
-            setupViewPager()
-        }
+        refreshMenuItems()
         setupTabColors()
         getPagerAdapter()?.onResume()
     }
@@ -174,6 +175,7 @@ class MainActivity : SimpleActivity() {
             findItem(R.id.more_apps_from_us).isVisible = resources.getBoolean(
                 org.fossify.commons.R.bool.is_google_play_build
             )
+            findItem(R.id.recycle_bin).isVisible = config.useRecycleBin
         }
     }
 
@@ -195,6 +197,7 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
+                R.id.recycle_bin -> launchRecycleBin()
                 R.id.settings -> launchSettings()
                 R.id.about -> launchAbout()
                 else -> return@setOnMenuItemClickListener false
@@ -204,8 +207,8 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateMainMenuVisibility(position: Int) {
-        // the Leads tab has its own header and search field
-        binding.mainMenu.beVisibleIf(position != LEADS_PAGE)
+        // the Leads and CRM connect tabs have their own header
+        binding.mainMenu.beVisibleIf(position != LEADS_PAGE && position != CRM_PAGE)
     }
 
     private fun updateMenuColors() {
@@ -236,20 +239,26 @@ class MainActivity : SimpleActivity() {
 
     private fun setupViewPager() {
         binding.mainTabsHolder.removeAllTabs()
-        var tabDrawables = arrayOf(
+        // slot 2 is an empty gap that sits under the scan button
+        val tabDrawables = arrayOf(
             R.drawable.ic_home_vector,
             org.fossify.commons.R.drawable.ic_people_vector,
-            R.drawable.ic_playlist_play_vector
+            0,
+            R.drawable.ic_playlist_play_vector,
+            R.drawable.ic_crm_connect_vector
         )
-        var tabLabels = arrayOf(R.string.home, R.string.leads, R.string.player)
-        if (config.useRecycleBin) {
-            tabDrawables += org.fossify.commons.R.drawable.ic_delete_vector
-            tabLabels += org.fossify.commons.R.string.recycle_bin
-        }
+        val tabLabels = arrayOf(R.string.home, R.string.leads, 0, R.string.player, R.string.crm_connect)
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
                 .setCustomView(org.fossify.commons.R.layout.bottom_tablayout_item).apply {
+                    if (i == SPACER_TAB) {
+                        customView?.visibility = View.INVISIBLE
+                        view.isClickable = false
+                        binding.mainTabsHolder.addTab(this)
+                        return@apply
+                    }
+
                     customView
                         ?.findViewById<ImageView>(org.fossify.commons.R.id.tab_item_icon)
                         ?.setImageDrawable(
@@ -274,21 +283,22 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
                 updateBottomTabItemColors(it.customView, false)
-                if (it.position > 0) {
+                if (pageForTab(it.position) > 0) {
                     binding.mainMenu.closeSearch()
                 }
             },
             tabSelectedAction = {
-                binding.viewPager.currentItem = it.position
-                updateMainMenuVisibility(it.position)
+                val page = pageForTab(it.position)
+                binding.viewPager.currentItem = page
+                updateMainMenuVisibility(page)
                 updateBottomTabItemColors(it.customView, true)
             }
         )
 
-        binding.viewPager.adapter = ViewPagerAdapter(this, config.useRecycleBin)
+        binding.viewPager.adapter = ViewPagerAdapter(this)
         binding.viewPager.offscreenPageLimit = 2
         binding.viewPager.onPageChangeListener {
-            binding.mainTabsHolder.getTabAt(it)?.select()
+            binding.mainTabsHolder.getTabAt(tabForPage(it))?.select()
             updateMainMenuVisibility(it)
             (binding.viewPager.adapter as ViewPagerAdapter).finishActMode()
         }
@@ -296,29 +306,36 @@ class MainActivity : SimpleActivity() {
         if (isThirdPartyIntent()) {
             binding.viewPager.currentItem = 0
         } else {
-            val lastUsedPage = config.lastUsedViewPagerPage.coerceAtMost(binding.mainTabsHolder.tabCount - 1)
+            val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, ViewPagerAdapter.PAGE_COUNT - 1)
             binding.viewPager.currentItem = lastUsedPage
-            binding.mainTabsHolder.getTabAt(lastUsedPage)?.select()
+            binding.mainTabsHolder.getTabAt(tabForPage(lastUsedPage))?.select()
             updateMainMenuVisibility(lastUsedPage)
         }
     }
 
+    private fun pageForTab(tab: Int) = if (tab > SPACER_TAB) tab - 1 else tab
+
+    private fun tabForPage(page: Int) = if (page >= SPACER_TAB) page + 1 else page
+
     private fun setupTabColors() {
-        val activeView = binding.mainTabsHolder.getTabAt(binding.viewPager.currentItem)?.customView
-        updateBottomTabItemColors(activeView, true)
+        val activeTab = tabForPage(binding.viewPager.currentItem)
         for (i in 0 until binding.mainTabsHolder.tabCount) {
-            if (i != binding.viewPager.currentItem) {
-                val inactiveView = binding.mainTabsHolder.getTabAt(i)?.customView
-                updateBottomTabItemColors(inactiveView, false)
+            if (i != SPACER_TAB) {
+                updateBottomTabItemColors(binding.mainTabsHolder.getTabAt(i)?.customView, i == activeTab)
             }
         }
 
-        binding.mainTabsHolder.getTabAt(binding.viewPager.currentItem)?.select()
+        binding.mainTabsHolder.getTabAt(activeTab)?.select()
         val bottomBarColor = getBottomNavigationBackgroundColor()
         binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
     }
 
     private fun getPagerAdapter() = (binding.viewPager.adapter as? ViewPagerAdapter)
+
+    private fun launchRecycleBin() {
+        hideKeyboard()
+        startActivity(Intent(applicationContext, TrashActivity::class.java))
+    }
 
     private fun launchSettings() {
         hideKeyboard()

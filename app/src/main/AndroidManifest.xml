@@ -94,6 +94,13 @@
         </activity>
 
         <activity
+            android:name=".activities.TrashActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/recycle_bin"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.LeadDetailActivity"
             android:configChanges="orientation"
             android:exported="false"
