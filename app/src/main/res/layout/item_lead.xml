@@ -51,6 +51,7 @@
             android:layout_marginStart="@dimen/normal_margin"
             android:layout_marginEnd="@dimen/small_margin"
             android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/lead_actions"
             app:layout_constraintStart_toEndOf="@+id/lead_avatar"
             app:layout_constraintTop_toTopOf="parent">
@@ -130,6 +131,20 @@
                     android:text="@string/lead_tag_card"
                     android:textColor="#FFFFFF"
                     android:textSize="@dimen/smaller_text_size" />
+
+                <TextView
+                    android:id="@+id/lead_tag_audio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/small_margin"
+                    android:background="@drawable/lead_chip_audio_background"
+                    android:paddingStart="@dimen/small_margin"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="@dimen/small_margin"
+                    android:paddingBottom="2dp"
+                    android:text="@string/lead_tag_audio"
+                    android:textColor="#FFFFFF"
+                    android:textSize="@dimen/smaller_text_size" />
             </LinearLayout>
 
         </LinearLayout>
@@ -163,58 +178,6 @@
                 android:focusable="true"
                 android:padding="@dimen/normal_margin"
                 android:src="@drawable/ic_send_vector" />
-
-        </LinearLayout>
-
-        <androidx.constraintlayout.widget.Barrier
-            android:id="@+id/lead_content_barrier"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:barrierDirection="bottom"
-            app:constraint_referenced_ids="lead_text_holder,lead_actions" />
-
-        <LinearLayout
-            android:id="@+id/lead_recording_holder"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/small_margin"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/lead_content_barrier"
-            tools:visibility="visible">
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/lead_play_button"
-                android:layout_width="@dimen/medium_icon_size"
-                android:layout_height="@dimen/medium_icon_size"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:contentDescription="@string/play_recording"
-                android:focusable="true"
-                android:padding="@dimen/small_margin"
-                android:src="@drawable/ic_play_vector" />
-
-            <org.fossify.commons.views.MyTextView
-                android:id="@+id/lead_recording_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/recording_ready"
-                android:textSize="@dimen/normal_text_size" />
-
-            <org.fossify.commons.views.MyTextView
-                android:id="@+id/lead_recording_duration"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:alpha="0.6"
-                android:layout_marginEnd="@dimen/small_margin"
-                android:textSize="@dimen/normal_text_size"
-                tools:text="0:12" />
 
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

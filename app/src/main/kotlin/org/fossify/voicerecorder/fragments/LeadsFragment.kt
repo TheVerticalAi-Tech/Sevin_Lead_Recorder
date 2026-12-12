@@ -2,7 +2,6 @@ package org.fossify.voicerecorder.fragments
 
 import android.content.Context
 import android.content.Intent
-import android.media.MediaPlayer
 import android.net.Uri
 import android.util.AttributeSet
 import androidx.core.view.ViewCompat
@@ -55,8 +54,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     private lateinit var binding: FragmentLeadsBinding
     private var adapter: LeadsAdapter? = null
     private var bus: EventBus? = null
-    private var mediaPlayer: MediaPlayer? = null
-    private var playingLeadId = NO_LEAD_ID
     private var textRecognizer: TextRecognizer? = null
     private var searchQuery = ""
 
@@ -76,7 +73,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             onLeadClick = { lead -> openLeadDetails(lead) },
             onRecordClick = { lead -> toggleLeadRecording(lead) },
             onSendClick = { lead -> sendLeadAudio(lead) },
-            onPlayClick = { lead -> toggleLeadPlayback(lead) },
             onSelectionChanged = { count -> updateSelectionBar(count) }
         )
         binding.leadsList.adapter = adapter
@@ -99,7 +95,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     override fun onDestroy() {
-        releaseLeadPlayer()
         textRecognizer?.close()
         textRecognizer = null
         bus?.unregister(this)
@@ -275,7 +270,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
-        releaseLeadPlayer()
         activity.ensureStoragePermission { granted ->
             if (!granted) {
                 activity.toast(org.fossify.commons.R.string.no_storage_permissions)
@@ -327,57 +321,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private fun toggleLeadPlayback(lead: Lead) {
-        val recordingUri = lead.lastRecordingUri
-        if (recordingUri.isNullOrEmpty()) {
-            return
-        }
-
-        if (playingLeadId == lead.id && mediaPlayer != null) {
-            mediaPlayer?.let { player ->
-                if (player.isPlaying) {
-                    player.pause()
-                    playingLeadId = NO_LEAD_ID
-                } else {
-                    player.start()
-                    playingLeadId = lead.id
-                }
-                adapter?.setPlayingLeadId(playingLeadId)
-            }
-            return
-        }
-
-        releaseLeadPlayer()
-        val player = MediaPlayer()
-        mediaPlayer = player
-        try {
-            player.setDataSource(context, recordingUri.toUri())
-            player.setOnCompletionListener {
-                playingLeadId = NO_LEAD_ID
-                adapter?.setPlayingLeadId(NO_LEAD_ID)
-            }
-            player.setOnErrorListener { _, _, _ ->
-                releaseLeadPlayer()
-                true
-            }
-            player.prepare()
-            player.start()
-            playingLeadId = lead.id
-            adapter?.setPlayingLeadId(lead.id)
-        } catch (e: Exception) {
-            releaseLeadPlayer()
-            context.showErrorToast(e)
-        }
-    }
-
-    private fun releaseLeadPlayer() {
-        mediaPlayer?.release()
-        mediaPlayer = null
-        playingLeadId = NO_LEAD_ID
-        adapter?.setPlayingLeadId(NO_LEAD_ID)
-    }
-
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotRecordingStatusEvent(event: Events.RecordingStatus) {
@@ -393,7 +336,6 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotRecordingSavedEvent(event: Events.RecordingSaved) {
         if (event.leadId != NO_LEAD_ID) {
-            releaseLeadPlayer()
             refreshLeads()
         }
     }

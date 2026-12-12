@@ -9,7 +9,6 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.getFormattedDuration
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.voicerecorder.R
@@ -24,7 +23,6 @@ class LeadsAdapter(
     private val onLeadClick: (Lead) -> Unit,
     private val onRecordClick: (Lead) -> Unit,
     private val onSendClick: (Lead) -> Unit,
-    private val onPlayClick: (Lead) -> Unit,
     private val onSelectionChanged: (Int) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private companion object {
@@ -36,7 +34,6 @@ class LeadsAdapter(
     private val leads = ArrayList<Lead>()
     private val selectedIds = LinkedHashSet<Long>()
     private var recordingLeadId = NO_LEAD_ID
-    private var playingLeadId = NO_LEAD_ID
 
     @SuppressLint("NotifyDataSetChanged")
     fun updateItems(newItems: List<Lead>) {
@@ -65,14 +62,6 @@ class LeadsAdapter(
             return
         }
         recordingLeadId = leadId
-        notifyItemRangeChanged(0, leads.size)
-    }
-
-    fun setPlayingLeadId(leadId: Long) {
-        if (playingLeadId == leadId) {
-            return
-        }
-        playingLeadId = leadId
         notifyItemRangeChanged(0, leads.size)
     }
 
@@ -110,7 +99,6 @@ class LeadsAdapter(
         fun bind(lead: Lead) {
             bindSelection(lead)
             bindActions(lead)
-            bindRecording(lead)
 
             binding.root.setOnClickListener {
                 if (selectedIds.isNotEmpty()) {
@@ -137,7 +125,10 @@ class LeadsAdapter(
             binding.leadEmail.beVisibleIf(lead.email.isNotEmpty())
             binding.leadTagNew.beVisibleIf(lead.lastRecordingUri.isNullOrEmpty())
             binding.leadTagCard.beVisibleIf(!lead.cardImageUri.isNullOrEmpty())
-            binding.leadTags.beVisibleIf(binding.leadTagNew.isVisible || binding.leadTagCard.isVisible)
+            binding.leadTagAudio.beVisibleIf(!lead.lastRecordingUri.isNullOrEmpty())
+            binding.leadTags.beVisibleIf(
+                binding.leadTagNew.isVisible || binding.leadTagCard.isVisible || binding.leadTagAudio.isVisible
+            )
             binding.leadSelectedIcon.beVisibleIf(isSelected)
             if (isSelected) {
                 val icon = AppCompatResources.getDrawable(
@@ -174,31 +165,6 @@ class LeadsAdapter(
                 alpha = if (lead.lastRecordingUri.isNullOrEmpty()) SEND_BUTTON_DISABLED_ALPHA else 1f
                 applyColorFilter(textColor)
                 setOnClickListener { onSendClick(lead) }
-            }
-        }
-
-        private fun bindRecording(lead: Lead) {
-            val hasRecording = !lead.lastRecordingUri.isNullOrEmpty()
-            binding.leadRecordingHolder.beVisibleIf(hasRecording)
-            if (!hasRecording) {
-                return
-            }
-
-            binding.leadRecordingDuration.text = lead.lastRecordingDuration.getFormattedDuration()
-            val isPlaying = lead.id == playingLeadId
-            val playIcon = if (isPlaying) {
-                org.fossify.commons.R.drawable.ic_pause_vector
-            } else {
-                org.fossify.commons.R.drawable.ic_play_vector
-            }
-
-            binding.leadPlayButton.apply {
-                setImageDrawable(AppCompatResources.getDrawable(context, playIcon))
-                contentDescription = context.getString(
-                    if (isPlaying) R.string.pause_recording else R.string.play_recording
-                )
-                applyColorFilter(context.getProperPrimaryColor())
-                setOnClickListener { onPlayClick(lead) }
             }
         }
     }

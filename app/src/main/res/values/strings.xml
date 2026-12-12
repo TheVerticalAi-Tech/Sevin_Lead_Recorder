@@ -72,6 +72,7 @@
     <string name="leads_end_of_list">You\'ve reached the end of the list</string>
     <string name="lead_tag_new">New</string>
     <string name="lead_tag_card">Business Card</string>
+    <string name="lead_tag_audio">Audio available</string>
     <string name="leads_selected">%d selected</string>
     <string name="clear_selection">Clear</string>
     <string name="send_selected">Send</string>
