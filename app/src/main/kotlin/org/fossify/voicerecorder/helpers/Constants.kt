@@ -107,6 +107,11 @@ const val FILENAME_PATTERN = "filename_pattern"
 const val UPLOAD_API_URL = "upload_api_url"
 const val LEADS = "leads"
 const val ACTIVE_LEAD_ID = "active_lead_id"
+const val PROFILE_NAME = "profile_name"
+const val PROFILE_TITLE = "profile_title"
+const val PROFILE_COMPANY = "profile_company"
+const val PROFILE_PHONE = "profile_phone"
+const val PROFILE_EMAIL = "profile_email"
 const val NO_LEAD_ID = -1L
 
 const val DEFAULT_RECORDINGS_FOLDER = "Recordings"

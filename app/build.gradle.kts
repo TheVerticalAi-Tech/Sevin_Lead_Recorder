@@ -146,5 +146,6 @@ dependencies {
     implementation(libs.tandroidlame)
     implementation(libs.autofittextview)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.zxing.core)
     detektPlugins(libs.compose.detekt)
 }

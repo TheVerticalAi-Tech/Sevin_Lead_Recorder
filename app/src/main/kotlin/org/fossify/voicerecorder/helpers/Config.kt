@@ -112,4 +112,24 @@ class Config(context: Context) : BaseConfig(context) {
     var activeLeadId: Long
         get() = prefs.getLong(ACTIVE_LEAD_ID, NO_LEAD_ID)
         set(activeLeadId) = prefs.edit { putLong(ACTIVE_LEAD_ID, activeLeadId) }
+
+    var profileName: String
+        get() = prefs.getString(PROFILE_NAME, "")!!
+        set(profileName) = prefs.edit { putString(PROFILE_NAME, profileName) }
+
+    var profileTitle: String
+        get() = prefs.getString(PROFILE_TITLE, "")!!
+        set(profileTitle) = prefs.edit { putString(PROFILE_TITLE, profileTitle) }
+
+    var profileCompany: String
+        get() = prefs.getString(PROFILE_COMPANY, "")!!
+        set(profileCompany) = prefs.edit { putString(PROFILE_COMPANY, profileCompany) }
+
+    var profilePhone: String
+        get() = prefs.getString(PROFILE_PHONE, "")!!
+        set(profilePhone) = prefs.edit { putString(PROFILE_PHONE, profilePhone) }
+
+    var profileEmail: String
+        get() = prefs.getString(PROFILE_EMAIL, "")!!
+        set(profileEmail) = prefs.edit { putString(PROFILE_EMAIL, profileEmail) }
 }

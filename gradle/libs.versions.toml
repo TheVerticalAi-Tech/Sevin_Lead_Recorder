@@ -23,6 +23,8 @@ tandroidlame = "de282c8f68"
 autofittextview = "0.2.1"
 #MLKit
 mlkit-text-recognition = "16.0.1"
+#QR
+zxing-core = "3.5.3"
 #Gradle
 gradlePlugins-agp = "9.5.3"
 #build
@@ -50,6 +52,8 @@ tandroidlame = { module = "com.github.naveensingh:TAndroidLame", version.ref = "
 autofittextview = { module = "me.grantland:autofittextview", version.ref = "autofittextview" }
 #MLKit
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkit-text-recognition" }
+#QR
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
 [plugins]
 android = { id = "com.android.application", version.ref = "gradlePlugins-agp" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
