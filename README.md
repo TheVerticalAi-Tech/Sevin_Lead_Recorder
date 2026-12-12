@@ -1,8 +1,8 @@
-# Sevi
+# Sevin
 
 <img alt="Logo" src="graphics/icon.webp" width="120" />
 
-**Sevi** is a voice recorder with built-in lead management — record audio, attach it to your leads, scan business cards, and send everything straight to your API from one app.
+**Sevin** is a voice recorder with built-in lead management — record audio, attach it to your leads, scan business cards, and send everything straight to your API from one app.
 
 Built for salespeople, field teams, and anyone who follows up with people by phone: capture the conversation context, keep every lead's details in one place, and push lead + audio + business card to your backend in a single upload.
 
@@ -30,14 +30,14 @@ Built for salespeople, field teams, and anyone who follows up with people by pho
 
 ## ⚙️ Settings
 
-- **API endpoint** — point Sevi at your backend (`http://` or `https://`); validated before saving.
+- **API endpoint** — point Sevin at your backend (`http://` or `https://`); validated before saving.
 - Save location, filename pattern, bitrate, sample rate, audio source, microphone mode.
 - Start-recording-on-launch, keep-screen-on, recycle-bin behavior.
 - Theme customization with Material You dynamic colors and dark theme.
 
 ## 🔒 Privacy first
 
-Sevi stores recordings and leads **locally on your device** and only talks to the API endpoint *you* configure. No ads, no tracking, no unnecessary permissions. The app is fully open-source under GPLv3.
+Sevin stores recordings and leads **locally on your device** and only talks to the API endpoint *you* configure. No ads, no tracking, no unnecessary permissions. The app is fully open-source under GPLv3.
 
 ## 🛠️ Build
 
@@ -71,7 +71,7 @@ app/src/main/kotlin/org/fossify/voicerecorder/
 
 ## Credits
 
-Sevi is a fork of [Fossify Voice Recorder](https://github.com/FossifyOrg/Voice-Recorder), based on the Fossify open-source ecosystem.
+Sevin is a fork of [Fossify Voice Recorder](https://github.com/FossifyOrg/Voice-Recorder), based on the Fossify open-source ecosystem.
 
 ➡️ Original Fossify project: https://www.fossify.org<br>
 ➡️ Open-Source code: https://www.github.com/FossifyOrg
