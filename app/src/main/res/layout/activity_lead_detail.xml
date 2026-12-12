@@ -366,9 +366,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/play_recording"
                     android:padding="@dimen/small_margin"
-                    android:src="@drawable/ic_play_vector"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
+                    android:src="@drawable/ic_play_vector" />
 
                 <LinearLayout
                     android:layout_width="0dp"

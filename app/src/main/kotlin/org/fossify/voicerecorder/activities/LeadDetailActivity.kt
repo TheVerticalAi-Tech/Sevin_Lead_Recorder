@@ -109,18 +109,17 @@ class LeadDetailActivity : SimpleActivity() {
             }
         }
 
-        val hasContact = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, currentLead.email) ||
-            bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, currentLead.number) ||
-            bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, currentLead.website)
-        binding.leadDetailContactLabel.beVisibleIf(hasContact)
+        val hasEmail = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, currentLead.email)
+        val hasPhone = bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, currentLead.number)
+        val hasWebsite = bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, currentLead.website)
+        binding.leadDetailContactLabel.beVisibleIf(hasEmail || hasPhone || hasWebsite)
 
         val hasCompany = bindRow(binding.leadDetailCompanyRow, binding.leadDetailCompanyValue, currentLead.company)
         binding.leadDetailCompanyLabel.beVisibleIf(hasCompany)
 
-        val hasLocation =
-            bindRow(binding.leadDetailLocationRow, binding.leadDetailLocationValue, currentLead.location) ||
-                bindRow(binding.leadDetailAddressRow, binding.leadDetailAddressValue, currentLead.address)
-        binding.leadDetailLocationLabel.beVisibleIf(hasLocation)
+        val hasLocation = bindRow(binding.leadDetailLocationRow, binding.leadDetailLocationValue, currentLead.location)
+        val hasAddress = bindRow(binding.leadDetailAddressRow, binding.leadDetailAddressValue, currentLead.address)
+        binding.leadDetailLocationLabel.beVisibleIf(hasLocation || hasAddress)
 
         bindRecording(currentLead)
     }
