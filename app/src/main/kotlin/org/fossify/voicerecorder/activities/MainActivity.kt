@@ -35,6 +35,7 @@ import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
+import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.PLAYER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
@@ -180,8 +181,8 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.setupMenu()
 
         binding.mainMenu.onSearchOpenListener = {
-            if (binding.viewPager.currentItem != 1) {
-                binding.viewPager.currentItem = 1
+            if (binding.viewPager.currentItem != PLAYER_PAGE) {
+                binding.viewPager.currentItem = PLAYER_PAGE
             }
         }
 
@@ -230,10 +231,10 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.removeAllTabs()
         var tabDrawables = arrayOf(
             R.drawable.ic_home_vector,
-            R.drawable.ic_playlist_play_vector,
-            org.fossify.commons.R.drawable.ic_people_vector
+            org.fossify.commons.R.drawable.ic_people_vector,
+            R.drawable.ic_playlist_play_vector
         )
-        var tabLabels = arrayOf(R.string.home, R.string.player, R.string.leads)
+        var tabLabels = arrayOf(R.string.home, R.string.leads, R.string.player)
         if (config.useRecycleBin) {
             tabDrawables += org.fossify.commons.R.drawable.ic_delete_vector
             tabLabels += org.fossify.commons.R.string.recycle_bin

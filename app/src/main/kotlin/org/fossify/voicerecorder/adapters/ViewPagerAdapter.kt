@@ -14,7 +14,9 @@ class ViewPagerAdapter(
     private val activity: SimpleActivity,
     val showRecycleBin: Boolean
 ) : PagerAdapter() {
-    private companion object {
+    companion object {
+        const val PLAYER_PAGE = 2
+        const val TRASH_PAGE = 3
         const val PAGE_COUNT = 3
         const val PAGE_COUNT_WITH_RECYCLE_BIN = 4
     }
@@ -24,8 +26,8 @@ class ViewPagerAdapter(
     override fun instantiateItem(container: ViewGroup, position: Int): Any {
         val layout = when (position) {
             0 -> R.layout.fragment_recorder
-            1 -> R.layout.fragment_player
-            2 -> R.layout.fragment_leads
+            1 -> R.layout.fragment_leads
+            2 -> R.layout.fragment_player
             3 -> R.layout.fragment_trash
             else -> throw IllegalArgumentException("Invalid position. Count = $count, requested position = $position")
         }
@@ -58,16 +60,16 @@ class ViewPagerAdapter(
     }
 
     fun finishActMode() {
-        (fragments[1] as? PlayerFragment)?.finishActMode()
+        (fragments[PLAYER_PAGE] as? PlayerFragment)?.finishActMode()
         if (showRecycleBin) {
-            (fragments[3] as? TrashFragment)?.finishActMode()
+            (fragments[TRASH_PAGE] as? TrashFragment)?.finishActMode()
         }
     }
 
     fun searchTextChanged(text: String) {
-        (fragments[1] as? PlayerFragment)?.onSearchTextChanged(text)
+        (fragments[PLAYER_PAGE] as? PlayerFragment)?.onSearchTextChanged(text)
         if (showRecycleBin) {
-            (fragments[3] as? TrashFragment)?.onSearchTextChanged(text)
+            (fragments[TRASH_PAGE] as? TrashFragment)?.onSearchTextChanged(text)
         }
     }
 }
