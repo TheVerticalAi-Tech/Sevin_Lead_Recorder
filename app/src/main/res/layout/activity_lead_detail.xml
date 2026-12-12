@@ -359,12 +359,16 @@
                 android:paddingBottom="@dimen/normal_margin">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/lead_detail_recording_icon"
+                    android:id="@+id/lead_detail_play_button"
                     android:layout_width="@dimen/medium_icon_size"
                     android:layout_height="@dimen/medium_icon_size"
                     android:layout_marginEnd="@dimen/normal_margin"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_microphone_vector" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/play_recording"
+                    android:padding="@dimen/small_margin"
+                    android:src="@drawable/ic_play_vector"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
 
                 <LinearLayout
                     android:layout_width="0dp"

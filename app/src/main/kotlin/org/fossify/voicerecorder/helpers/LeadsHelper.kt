@@ -94,6 +94,17 @@ object LeadsHelper {
         return getLeads(context).firstOrNull { it.id == leadId }
     }
 
+    fun updateLead(context: Context, lead: Lead) {
+        val leads = getLeads(context)
+        val index = leads.indexOfFirst { it.id == lead.id }
+        if (index == -1) {
+            return
+        }
+
+        leads[index] = lead
+        saveLeads(context, leads)
+    }
+
     fun getActiveLead(context: Context): Lead? {
         val activeLeadId = context.config.activeLeadId
         if (activeLeadId == NO_LEAD_ID) {

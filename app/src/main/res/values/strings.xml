@@ -28,6 +28,7 @@
     <string name="filename_pattern_must_contain_all">Must include all placeholders for unique filenames (%Y, %M, %D, %h, %m, %s)</string>
     <string name="leads">Leads</string>
     <string name="add_lead">Add lead</string>
+    <string name="edit_lead">Edit lead</string>
     <string name="lead_name">Name</string>
     <string name="lead_number">Number</string>
     <string name="lead_name_required">Name is required</string>

@@ -1,25 +1,35 @@
 package org.fossify.voicerecorder.activities
 
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.net.toUri
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFormattedDuration
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.views.MyTextView
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ActivityLeadDetailBinding
+import org.fossify.voicerecorder.dialogs.AddLeadDialog
 import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
+import org.greenrobot.eventbus.EventBus
 
+@Suppress("TooManyFunctions")
 class LeadDetailActivity : SimpleActivity() {
     private lateinit var binding: ActivityLeadDetailBinding
     private var leadId = NO_LEAD_ID
+    private var lead: Lead? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var isPlaying = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,27 +46,62 @@ class LeadDetailActivity : SimpleActivity() {
             return
         }
 
+        setupToolbar()
         tintIcons()
+        binding.leadDetailPlayButton.setOnClickListener { togglePlayback() }
     }
 
     override fun onResume() {
         super.onResume()
-        val lead = LeadsHelper.getLead(this, leadId)
-        if (lead == null) {
+        val currentLead = LeadsHelper.getLead(this, leadId)
+        if (currentLead == null) {
             finish()
         } else {
-            bindLead(lead)
+            bindLead(currentLead)
         }
     }
 
-    private fun bindLead(lead: Lead) {
-        binding.leadDetailName.text = lead.name
+    override fun onDestroy() {
+        releasePlayer()
+        super.onDestroy()
+    }
+
+    private fun setupToolbar() {
+        binding.leadDetailToolbar.inflateMenu(R.menu.lead_detail_menu)
+        binding.leadDetailToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.lead_detail_edit -> {
+                    openEditDialog()
+                    true
+                }
+
+                else -> false
+            }
+        }
+    }
+
+    private fun openEditDialog() {
+        val currentLead = lead ?: return
+        AddLeadDialog(
+            activity = this,
+            callback = { updated ->
+                lead = updated
+                bindLead(updated)
+                EventBus.getDefault().post(Events.ActiveLeadChanged())
+            },
+            existingLead = currentLead
+        )
+    }
+
+    private fun bindLead(currentLead: Lead) {
+        lead = currentLead
+        binding.leadDetailName.text = currentLead.name
         binding.leadDetailCompanySubtitle.apply {
-            beVisibleIf(lead.company.isNotEmpty())
-            text = lead.company
+            beVisibleIf(currentLead.company.isNotEmpty())
+            text = currentLead.company
         }
 
-        val cardUri = lead.cardImageUri?.toUri()
+        val cardUri = currentLead.cardImageUri?.toUri()
         binding.leadDetailCardImage.apply {
             beVisibleIf(cardUri != null)
             if (cardUri != null) {
@@ -64,19 +109,102 @@ class LeadDetailActivity : SimpleActivity() {
             }
         }
 
-        val hasContact = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, lead.email) ||
-            bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, lead.number) ||
-            bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, lead.website)
+        val hasContact = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, currentLead.email) ||
+            bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, currentLead.number) ||
+            bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, currentLead.website)
         binding.leadDetailContactLabel.beVisibleIf(hasContact)
 
-        val hasCompany = bindRow(binding.leadDetailCompanyRow, binding.leadDetailCompanyValue, lead.company)
+        val hasCompany = bindRow(binding.leadDetailCompanyRow, binding.leadDetailCompanyValue, currentLead.company)
         binding.leadDetailCompanyLabel.beVisibleIf(hasCompany)
 
-        val hasLocation = bindRow(binding.leadDetailLocationRow, binding.leadDetailLocationValue, lead.location) ||
-            bindRow(binding.leadDetailAddressRow, binding.leadDetailAddressValue, lead.address)
+        val hasLocation =
+            bindRow(binding.leadDetailLocationRow, binding.leadDetailLocationValue, currentLead.location) ||
+                bindRow(binding.leadDetailAddressRow, binding.leadDetailAddressValue, currentLead.address)
         binding.leadDetailLocationLabel.beVisibleIf(hasLocation)
 
-        bindRow(binding.leadDetailRecordingRow, binding.leadDetailRecordingValue, getRecordingValue(lead))
+        bindRecording(currentLead)
+    }
+
+    private fun bindRecording(currentLead: Lead) {
+        val hasRecording = !currentLead.lastRecordingUri.isNullOrEmpty()
+        binding.leadDetailPlayButton.apply {
+            alpha = if (hasRecording) ENABLED_ALPHA else DISABLED_ALPHA
+            isClickable = hasRecording
+            if (!hasRecording) {
+                releasePlayer()
+            }
+        }
+        binding.leadDetailRecordingValue.text = if (hasRecording) {
+            currentLead.lastRecordingDuration.getFormattedDuration()
+        } else {
+            getString(R.string.no_recording_yet)
+        }
+        if (isPlaying && mediaPlayer?.isPlaying == true) {
+            updatePlayButton(true)
+        } else {
+            updatePlayButton(false)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun togglePlayback() {
+        val recordingUri = lead?.lastRecordingUri?.toUri() ?: return
+        mediaPlayer?.let { player ->
+            if (player.isPlaying) {
+                player.pause()
+                updatePlayButton(false)
+            } else {
+                player.start()
+                updatePlayButton(true)
+            }
+            return
+        }
+
+        val player = MediaPlayer()
+        mediaPlayer = player
+        try {
+            player.setDataSource(this, recordingUri)
+            player.setOnCompletionListener {
+                isPlaying = false
+                updatePlayButton(false)
+            }
+            player.setOnErrorListener { _, _, _ ->
+                releasePlayer()
+                true
+            }
+            player.prepare()
+            player.start()
+            isPlaying = true
+            updatePlayButton(true)
+        } catch (e: Exception) {
+            releasePlayer()
+            showErrorToast(e)
+        }
+    }
+
+    private fun updatePlayButton(playing: Boolean) {
+        isPlaying = playing
+        val iconId = if (playing) {
+            org.fossify.commons.R.drawable.ic_pause_vector
+        } else {
+            org.fossify.commons.R.drawable.ic_play_vector
+        }
+        binding.leadDetailPlayButton.apply {
+            setImageDrawable(AppCompatResources.getDrawable(this@LeadDetailActivity, iconId))
+            applyColorFilter(getProperPrimaryColor())
+            contentDescription = getString(
+                if (playing) R.string.pause_recording else R.string.play_recording
+            )
+        }
+    }
+
+    private fun releasePlayer() {
+        mediaPlayer?.release()
+        mediaPlayer = null
+        isPlaying = false
+        if (::binding.isInitialized) {
+            updatePlayButton(false)
+        }
     }
 
     private fun bindRow(row: View, valueView: MyTextView, value: String): Boolean {
@@ -84,12 +212,6 @@ class LeadDetailActivity : SimpleActivity() {
         row.beVisibleIf(hasValue)
         valueView.text = value
         return hasValue
-    }
-
-    private fun getRecordingValue(lead: Lead) = if (lead.lastRecordingUri.isNullOrEmpty()) {
-        getString(R.string.no_recording_yet)
-    } else {
-        lead.lastRecordingDuration.getFormattedDuration()
     }
 
     private fun tintIcons() {
@@ -100,8 +222,7 @@ class LeadDetailActivity : SimpleActivity() {
             binding.leadDetailWebsiteIcon,
             binding.leadDetailCompanyIcon,
             binding.leadDetailLocationIcon,
-            binding.leadDetailAddressIcon,
-            binding.leadDetailRecordingIcon
+            binding.leadDetailAddressIcon
         ).forEach {
             it.applyColorFilter(color)
             it.alpha = ICON_ALPHA
@@ -111,5 +232,7 @@ class LeadDetailActivity : SimpleActivity() {
 
     private companion object {
         const val ICON_ALPHA = 0.7f
+        const val ENABLED_ALPHA = 1f
+        const val DISABLED_ALPHA = 0.3f
     }
 }

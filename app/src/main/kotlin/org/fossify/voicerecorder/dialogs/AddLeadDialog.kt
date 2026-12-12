@@ -15,7 +15,8 @@ import org.fossify.voicerecorder.models.LeadDraft
 class AddLeadDialog(
     private val activity: SimpleActivity,
     private val callback: (Lead) -> Unit,
-    private val prefill: LeadDraft? = null
+    private val prefill: LeadDraft? = null,
+    private val existingLead: Lead? = null
 ) {
     private val binding by activity.viewBinding(DialogAddLeadBinding::inflate)
     private var dialog: AlertDialog? = null
@@ -29,7 +30,8 @@ class AddLeadDialog(
             .setPositiveButton(org.fossify.commons.R.string.ok, null)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, R.string.add_lead) { alertDialog ->
+                val titleId = if (existingLead != null) R.string.edit_lead else R.string.add_lead
+                activity.setupDialogStuff(binding.root, this, titleId) { alertDialog ->
                     dialog = alertDialog
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (!validateInputs()) {
@@ -44,7 +46,18 @@ class AddLeadDialog(
     }
 
     private fun applyPrefill() {
-        val draft = prefill ?: return
+        val draft = prefill ?: existingLead?.let {
+            LeadDraft(
+                name = it.name,
+                number = it.number,
+                email = it.email,
+                website = it.website,
+                location = it.location,
+                address = it.address,
+                company = it.company,
+                cardImageUri = it.cardImageUri
+            )
+        } ?: return
         binding.leadNameValue.setText(draft.name)
         binding.leadNumberValue.setText(draft.number)
         binding.leadEmailValue.setText(draft.email)
@@ -55,14 +68,36 @@ class AddLeadDialog(
     }
 
     private fun saveLead(): Lead {
+        val name = binding.leadNameValue.text.toString().trim()
+        val number = binding.leadNumberValue.text.toString().trim()
+        val email = binding.leadEmailValue.text.toString().trim()
+        val website = binding.leadWebsiteValue.text.toString().trim()
+        val company = binding.leadCompanyValue.text.toString().trim()
+        val location = binding.leadLocationValue.text.toString().trim()
+        val address = binding.leadAddressValue.text.toString().trim()
+
+        existingLead?.let {
+            val updated = it.copy(
+                name = name,
+                number = number,
+                email = email,
+                website = website,
+                company = company,
+                location = location,
+                address = address
+            )
+            LeadsHelper.updateLead(activity, updated)
+            return updated
+        }
+
         val draft = LeadDraft(
-            name = binding.leadNameValue.text.toString().trim(),
-            number = binding.leadNumberValue.text.toString().trim(),
-            email = binding.leadEmailValue.text.toString().trim(),
-            website = binding.leadWebsiteValue.text.toString().trim(),
-            company = binding.leadCompanyValue.text.toString().trim(),
-            location = binding.leadLocationValue.text.toString().trim(),
-            address = binding.leadAddressValue.text.toString().trim(),
+            name = name,
+            number = number,
+            email = email,
+            website = website,
+            company = company,
+            location = location,
+            address = address,
             cardImageUri = prefill?.cardImageUri
         )
         return LeadsHelper.addLead(activity, draft)
