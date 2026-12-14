@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFormattedDuration
@@ -21,11 +22,16 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CrmApi
 import org.fossify.voicerecorder.helpers.CrmException
 import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
+import org.fossify.voicerecorder.helpers.LeadRecordingActions
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
+import org.fossify.voicerecorder.services.RecorderService
 import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 
 @Suppress("TooManyFunctions")
 class LeadDetailActivity : SimpleActivity() {
@@ -40,7 +46,7 @@ class LeadDetailActivity : SimpleActivity() {
         binding = ActivityLeadDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setupEdgeToEdge(padBottomSystem = listOf(binding.leadDetailScrollview))
+        setupEdgeToEdge(padBottomSystem = listOf(binding.leadDetailBottomBar))
         setupMaterialScrollListener(binding.leadDetailScrollview, binding.leadDetailAppbar)
         setupTopAppBar(binding.leadDetailAppbar, NavigationIcon.Arrow)
 
@@ -53,6 +59,9 @@ class LeadDetailActivity : SimpleActivity() {
         setupToolbar()
         tintIcons()
         binding.leadDetailPlayButton.setOnClickListener { togglePlayback() }
+        binding.leadDetailRecordButton.setOnClickListener { toggleRecording() }
+        binding.leadDetailSendButton.setOnClickListener { sendAudio() }
+        EventBus.getDefault().register(this)
     }
 
     override fun onResume() {
@@ -62,10 +71,13 @@ class LeadDetailActivity : SimpleActivity() {
             finish()
         } else {
             bindLead(currentLead)
+            updateRecordingUi(RecorderService.isRunning && RecorderService.recordingLeadId == leadId)
+            LeadRecordingActions.requestRecorderInfo(this)
         }
     }
 
     override fun onDestroy() {
+        EventBus.getDefault().unregister(this)
         releasePlayer()
         super.onDestroy()
     }
@@ -86,6 +98,64 @@ class LeadDetailActivity : SimpleActivity() {
 
                 else -> false
             }
+        }
+    }
+
+    private fun toggleRecording() {
+        val currentLead = lead ?: return
+        releasePlayer()
+        LeadRecordingActions.toggleRecording(this, currentLead) { recordingLeadId ->
+            updateRecordingUi(recordingLeadId == leadId)
+        }
+    }
+
+    private fun sendAudio() {
+        val currentLead = LeadsHelper.getLead(this, leadId) ?: return
+        LeadRecordingActions.sendAudio(this, currentLead)
+    }
+
+    private fun updateRecordingUi(isRecording: Boolean) {
+        binding.leadDetailWaveHolder.beVisibleIf(isRecording)
+        binding.leadDetailRecordButton.apply {
+            text = getString(if (isRecording) R.string.stop_recording else R.string.record_audio)
+            setIconResource(
+                if (isRecording) R.drawable.ic_save_recording_vector else R.drawable.ic_start_recording_vector
+            )
+        }
+
+        if (isRecording) {
+            binding.leadDetailWaveView.chunkColor = getProperPrimaryColor()
+            binding.leadDetailWaveView.recreate()
+            binding.leadDetailWaveTime.setTextColor(getProperTextColor())
+        }
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingStatusEvent(event: Events.RecordingStatus) {
+        val isRecording = event.status != RECORDING_STOPPED && RecorderService.recordingLeadId == leadId
+        updateRecordingUi(isRecording)
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingDurationEvent(event: Events.RecordingDuration) {
+        binding.leadDetailWaveTime.text = event.duration.getFormattedDuration()
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingAmplitudeEvent(event: Events.RecordingAmplitude) {
+        if (binding.leadDetailWaveHolder.isVisible) {
+            binding.leadDetailWaveView.update(event.amplitude)
+        }
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingSavedEvent(event: Events.RecordingSaved) {
+        if (event.leadId == leadId) {
+            LeadsHelper.getLead(this, leadId)?.let { bindLead(it) }
         }
     }
 

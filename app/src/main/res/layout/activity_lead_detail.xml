@@ -35,7 +35,7 @@
             android:paddingStart="@dimen/activity_margin"
             android:paddingTop="@dimen/normal_margin"
             android:paddingEnd="@dimen/activity_margin"
-            android:paddingBottom="@dimen/activity_margin">
+            android:paddingBottom="160dp">
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/lead_detail_name"
@@ -405,4 +405,72 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/lead_detail_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_margin="@dimen/normal_margin"
+        android:background="@drawable/lead_card_background"
+        android:orientation="vertical"
+        android:padding="@dimen/normal_margin">
+
+        <LinearLayout
+            android:id="@+id/lead_detail_wave_holder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/normal_margin"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <com.visualizer.amplitude.AudioRecordView
+                android:id="@+id/lead_detail_wave_view"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                app:chunkAlignTo="center"
+                app:chunkMaxHeight="48dp"
+                app:chunkMinHeight="2dp"
+                app:chunkRoundedCorners="true"
+                app:chunkSoftTransition="true"
+                app:chunkSpace="1dp"
+                app:chunkWidth="3dp" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/lead_detail_wave_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/normal_margin"
+                android:textSize="@dimen/bigger_text_size"
+                tools:text="00:05" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/lead_detail_record_button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/small_margin"
+                android:layout_weight="1"
+                android:text="@string/record_audio"
+                app:icon="@drawable/ic_start_recording_vector" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/lead_detail_send_button"
+                style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:layout_weight="1"
+                android:text="@string/send_audio"
+                app:icon="@drawable/ic_send_vector" />
+        </LinearLayout>
+    </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

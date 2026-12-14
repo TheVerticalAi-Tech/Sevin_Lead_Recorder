@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.getFormattedDuration
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.voicerecorder.R
@@ -34,6 +35,8 @@ class LeadsAdapter(
     private val leads = ArrayList<Lead>()
     private val selectedIds = LinkedHashSet<Long>()
     private var recordingLeadId = NO_LEAD_ID
+    private var recordingDuration = 0
+    private var recyclerView: RecyclerView? = null
 
     @SuppressLint("NotifyDataSetChanged")
     fun updateItems(newItems: List<Lead>) {
@@ -62,7 +65,36 @@ class LeadsAdapter(
             return
         }
         recordingLeadId = leadId
+        recordingDuration = 0
         notifyItemRangeChanged(0, leads.size)
+    }
+
+    fun updateRecordingDuration(seconds: Int) {
+        recordingDuration = seconds
+        recordingHolder()?.updateDuration(seconds)
+    }
+
+    fun updateRecordingAmplitude(amplitude: Int) {
+        recordingHolder()?.updateAmplitude(amplitude)
+    }
+
+    private fun recordingHolder(): LeadViewHolder? {
+        val index = leads.indexOfFirst { it.id == recordingLeadId }
+        if (index == -1) {
+            return null
+        }
+
+        return recyclerView?.findViewHolderForAdapterPosition(index) as? LeadViewHolder
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        this.recyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        this.recyclerView = null
     }
 
     override fun getItemViewType(position: Int) = if (position < leads.size) TYPE_LEAD else TYPE_FOOTER
@@ -99,6 +131,7 @@ class LeadsAdapter(
         fun bind(lead: Lead) {
             bindSelection(lead)
             bindActions(lead)
+            bindWave(lead)
 
             binding.root.setOnClickListener {
                 if (selectedIds.isNotEmpty()) {
@@ -141,6 +174,27 @@ class LeadsAdapter(
             } else {
                 binding.leadName.setTextColor(context.getProperTextColor())
             }
+        }
+
+        fun updateDuration(seconds: Int) {
+            binding.leadWaveTime.text = seconds.getFormattedDuration()
+        }
+
+        fun updateAmplitude(amplitude: Int) {
+            binding.leadWaveView.update(amplitude)
+        }
+
+        private fun bindWave(lead: Lead) {
+            val isRecording = lead.id == recordingLeadId
+            binding.leadWaveHolder.beVisibleIf(isRecording)
+            if (!isRecording) {
+                return
+            }
+
+            binding.leadWaveView.chunkColor = context.getProperPrimaryColor()
+            binding.leadWaveView.recreate()
+            binding.leadWaveTime.setTextColor(context.getProperTextColor())
+            updateDuration(recordingDuration)
         }
 
         private fun bindActions(lead: Lead) {

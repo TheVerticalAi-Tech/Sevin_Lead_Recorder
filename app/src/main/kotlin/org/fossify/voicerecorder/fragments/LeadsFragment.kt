@@ -30,6 +30,7 @@ import org.fossify.voicerecorder.extensions.ensureStoragePermission
 import org.fossify.voicerecorder.helpers.ApiUploader
 import org.fossify.voicerecorder.helpers.BusinessCardParser
 import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
+import org.fossify.voicerecorder.helpers.LeadRecordingActions
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
@@ -89,6 +90,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         refreshLeads()
         val recordingLeadId = if (RecorderService.isRunning) RecorderService.recordingLeadId else NO_LEAD_ID
         adapter?.setRecordingLeadId(recordingLeadId)
+        (context.getActivity() as? SimpleActivity)?.let { LeadRecordingActions.requestRecorderInfo(it) }
     }
 
     override fun onDestroy() {
@@ -255,65 +257,12 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun toggleLeadRecording(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return
-        if (RecorderService.isRunning) {
-            if (RecorderService.recordingLeadId == lead.id) {
-                activity.stopService(Intent(activity, RecorderService::class.java))
-                adapter?.setRecordingLeadId(NO_LEAD_ID)
-            } else {
-                activity.toast(R.string.recording_in_progress)
-            }
-            return
-        }
-
-        activity.ensureStoragePermission { granted ->
-            if (!granted) {
-                activity.toast(org.fossify.commons.R.string.no_storage_permissions)
-                return@ensureStoragePermission
-            }
-
-            activity.handleNotificationPermission { notificationGranted ->
-                if (!notificationGranted) {
-                    PermissionRequiredDialog(
-                        activity = activity,
-                        textId = org.fossify.commons.R.string.allow_notifications_voice_recorder,
-                        positiveActionCallback = { activity.openNotificationSettings() }
-                    )
-                    return@handleNotificationPermission
-                }
-
-                LeadsHelper.setActiveLead(activity, lead)
-                EventBus.getDefault().post(Events.ActiveLeadChanged())
-                Intent(activity, RecorderService::class.java).apply {
-                    putExtra(EXTRA_LEAD_ID, lead.id)
-                    activity.startService(this)
-                }
-                adapter?.setRecordingLeadId(lead.id)
-            }
-        }
+        LeadRecordingActions.toggleRecording(activity, lead) { adapter?.setRecordingLeadId(it) }
     }
 
     private fun sendLeadAudio(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return
-        if (RecorderService.isRunning && RecorderService.recordingLeadId == lead.id) {
-            activity.toast(R.string.stop_recording_first)
-            return
-        }
-
-        val recordingUri = lead.lastRecordingUri
-        if (recordingUri.isNullOrEmpty()) {
-            activity.toast(R.string.record_audio_first)
-            return
-        }
-
-        if (!activity.config.isCrmConnected && activity.config.uploadApiUrl.isBlank()) {
-            activity.toast(R.string.api_endpoint_not_configured)
-            return
-        }
-
-        activity.toast(R.string.sending_audio)
-        ApiUploader.uploadRecording(activity, recordingUri.toUri(), null, lead) { success ->
-            activity.toast(if (success) R.string.audio_sent_successfully else R.string.audio_send_failed)
-        }
+        LeadRecordingActions.sendAudio(activity, lead)
     }
 
     @Suppress("unused")
@@ -325,6 +274,18 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             RecorderService.recordingLeadId
         }
         adapter?.setRecordingLeadId(recordingLeadId)
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingDurationEvent(event: Events.RecordingDuration) {
+        adapter?.updateRecordingDuration(event.duration)
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotRecordingAmplitudeEvent(event: Events.RecordingAmplitude) {
+        adapter?.updateRecordingAmplitude(event.amplitude)
     }
 
     @Suppress("unused")
