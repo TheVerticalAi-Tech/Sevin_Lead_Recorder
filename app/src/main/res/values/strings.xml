@@ -102,7 +102,7 @@
     <string name="scan_qr_hint">Point the camera at the QR code on the website</string>
     <string name="camera_permission_needed">Camera permission is needed to scan the QR code</string>
     <string name="crm_connected_label">Connected to</string>
-    <string name="crm_connecting">Connecting to %s…</string>
+    <string name="crm_connecting_short">Connecting…</string>
     <string name="crm_connected">Connected to %s</string>
     <string name="crm_token_expires">Connection expires on %s</string>
     <string name="crm_disconnect">Disconnect</string>

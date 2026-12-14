@@ -40,8 +40,11 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        bus = EventBus.getDefault()
-        bus?.register(this)
+        bus = EventBus.getDefault().also {
+            if (!it.isRegistered(this)) {
+                it.register(this)
+            }
+        }
         binding.crmScanButton.setDebouncedClickListener {
             (context as? MainActivity)?.launchCrmScan()
         }
@@ -55,8 +58,19 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         updateState()
     }
 
+    override fun onDetachedFromWindow() {
+        // the pager rebuilds this page when it is scrolled back to, so a leftover subscriber would
+        // handle every scanned QR code once more and connect repeatedly
+        unregisterFromBus()
+        super.onDetachedFromWindow()
+    }
+
     override fun onDestroy() {
-        bus?.unregister(this)
+        unregisterFromBus()
+    }
+
+    private fun unregisterFromBus() {
+        bus?.takeIf { it.isRegistered(this) }?.unregister(this)
         bus = null
     }
 
@@ -78,6 +92,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         binding.crmDisconnectedGroup.beVisibleIf(!connected)
         binding.crmConnectedGroup.beVisibleIf(connected)
         binding.crmScanButton.isEnabled = !isConnecting
+        binding.crmScanButton.setText(if (isConnecting) R.string.crm_connecting_short else R.string.crm_scan_qr)
         if (!connected) {
             return
         }
@@ -101,7 +116,6 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
     private fun connect(qr: CrmQr) {
         isConnecting = true
         updateState()
-        context.toast(context.getString(R.string.crm_connecting, qr.workspace.ifEmpty { qr.api }))
         CrmApi.pair(context, qr) { result ->
             isConnecting = false
             updateState()
@@ -123,6 +137,10 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotCrmQrScanned(event: Events.CrmQrScanned) {
+        if (isConnecting) {
+            return
+        }
+
         when (val result = CrmApi.parseQr(event.text)) {
             is CrmQrResult.Valid -> connect(result.qr)
             is CrmQrResult.Invalid -> context.toast(result.messageRes)
