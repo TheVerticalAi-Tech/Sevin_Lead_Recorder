@@ -123,5 +123,11 @@ const val PROFILE_PHONE = "profile_phone"
 const val PROFILE_EMAIL = "profile_email"
 const val NO_LEAD_ID = -1L
 
+// the send state of a lead's audio and details
+const val SEND_NOT_SENT = 0
+const val SEND_SENDING = 1
+const val SEND_SENT = 2
+const val SEND_FAILED = 3
+
 const val DEFAULT_RECORDINGS_FOLDER = "Recordings"
 const val DEFAULT_FILENAME_PATTERN = "%Y%M%D_%h%m%s"

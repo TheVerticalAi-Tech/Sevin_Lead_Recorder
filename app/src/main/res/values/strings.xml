@@ -75,6 +75,11 @@
     <string name="lead_tag_new">New</string>
     <string name="lead_tag_card">Business Card</string>
     <string name="lead_tag_audio">Audio available</string>
+    <string name="lead_status_not_sent">Not sent</string>
+    <string name="lead_status_sending">Sending…</string>
+    <string name="lead_status_sent">Lead sent</string>
+    <string name="lead_status_failed">Failed. Tap to retry</string>
+    <string name="send_interrupted">The app was closed before sending finished</string>
     <string name="leads_selected">%d selected</string>
     <string name="clear_selection">Clear</string>
     <string name="select_all">Select all</string>

@@ -146,6 +146,22 @@
                     android:textSize="@dimen/smaller_text_size" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/lead_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/small_margin"
+                android:background="@drawable/lead_chip_status_background"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingTop="2dp"
+                android:paddingEnd="@dimen/small_margin"
+                android:paddingBottom="2dp"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/smaller_text_size"
+                tools:text="Lead sent" />
+
         </LinearLayout>
 
         <LinearLayout

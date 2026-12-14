@@ -1,9 +1,13 @@
 package org.fossify.voicerecorder.helpers
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.fossify.voicerecorder.extensions.config
+import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
 import org.fossify.voicerecorder.models.LeadDraft
+import org.greenrobot.eventbus.EventBus
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -23,6 +27,8 @@ object LeadsHelper {
     private const val CARD_BACK_IMAGE_URI = "card_back_image_uri"
     private const val LAST_RECORDING_URI = "last_recording_uri"
     private const val LAST_RECORDING_DURATION = "last_recording_duration"
+    private const val SEND_STATUS = "send_status"
+    private const val SEND_ERROR = "send_error"
 
     fun getLeads(context: Context): ArrayList<Lead> {
         val leads = ArrayList<Lead>()
@@ -47,7 +53,9 @@ object LeadsHelper {
                             cardImageUri = item.optString(CARD_IMAGE_URI).takeIf { it.isNotEmpty() },
                             cardBackImageUri = item.optString(CARD_BACK_IMAGE_URI).takeIf { it.isNotEmpty() },
                             lastRecordingUri = item.optString(LAST_RECORDING_URI).takeIf { it.isNotEmpty() },
-                            lastRecordingDuration = item.optInt(LAST_RECORDING_DURATION)
+                            lastRecordingDuration = item.optInt(LAST_RECORDING_DURATION),
+                            sendStatus = item.optInt(SEND_STATUS),
+                            sendError = item.optString(SEND_ERROR)
                         )
                     )
                 }
@@ -75,6 +83,8 @@ object LeadsHelper {
                 put(CARD_BACK_IMAGE_URI, lead.cardBackImageUri ?: "")
                 put(LAST_RECORDING_URI, lead.lastRecordingUri ?: "")
                 put(LAST_RECORDING_DURATION, lead.lastRecordingDuration)
+                put(SEND_STATUS, lead.sendStatus)
+                put(SEND_ERROR, lead.sendError)
             }
             array.put(item)
         }
@@ -136,7 +146,43 @@ object LeadsHelper {
             return
         }
 
-        leads[index] = leads[index].copy(lastRecordingUri = uri, lastRecordingDuration = duration)
+        // new audio has not been sent yet
+        leads[index] = leads[index].copy(
+            lastRecordingUri = uri,
+            lastRecordingDuration = duration,
+            sendStatus = SEND_NOT_SENT,
+            sendError = ""
+        )
         saveLeads(context, leads)
+    }
+
+    /** Saves the send state of a lead and tells the screens to refresh. Safe to call from any thread. */
+    @Synchronized
+    fun setSendStatus(context: Context, leadId: Long, status: Int, error: String = "") {
+        val leads = getLeads(context)
+        val index = leads.indexOfFirst { it.id == leadId }
+        if (index == -1) {
+            return
+        }
+
+        leads[index] = leads[index].copy(sendStatus = status, sendError = error)
+        saveLeads(context, leads)
+        Handler(Looper.getMainLooper()).post { EventBus.getDefault().post(Events.LeadSendStatusChanged(leadId)) }
+    }
+
+    /** A send that was running when the app closed can no longer finish, so it is marked as failed. */
+    @Synchronized
+    fun failInterruptedSends(context: Context, error: String) {
+        val leads = getLeads(context)
+        if (leads.none { it.sendStatus == SEND_SENDING }) {
+            return
+        }
+
+        saveLeads(
+            context,
+            leads.map {
+                if (it.sendStatus == SEND_SENDING) it.copy(sendStatus = SEND_FAILED, sendError = error) else it
+            }
+        )
     }
 }

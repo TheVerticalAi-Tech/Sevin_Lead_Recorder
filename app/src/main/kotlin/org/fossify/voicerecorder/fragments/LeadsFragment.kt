@@ -310,6 +310,12 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
 
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotLeadSendStatusChanged(event: Events.LeadSendStatusChanged) {
+        refreshLeads()
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotRecordingSavedEvent(event: Events.RecordingSaved) {
         if (event.leadId != NO_LEAD_ID) {
             refreshLeads()

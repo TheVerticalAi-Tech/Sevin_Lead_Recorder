@@ -484,6 +484,14 @@
                         android:textSize="@dimen/bigger_text_size"
                         tools:text="00:03" />
 
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/lead_detail_send_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/tiny_margin"
+                        android:textSize="@dimen/normal_text_size"
+                        tools:text="Lead sent" />
+
                 </LinearLayout>
             </LinearLayout>
 

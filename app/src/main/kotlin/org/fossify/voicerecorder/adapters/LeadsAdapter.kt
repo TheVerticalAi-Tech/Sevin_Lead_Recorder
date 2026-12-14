@@ -2,6 +2,7 @@ package org.fossify.voicerecorder.adapters
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
@@ -16,6 +17,9 @@ import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ItemLeadBinding
 import org.fossify.voicerecorder.databinding.ItemLeadsFooterBinding
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.helpers.SEND_FAILED
+import org.fossify.voicerecorder.helpers.SEND_SENDING
+import org.fossify.voicerecorder.helpers.SEND_SENT
 import org.fossify.voicerecorder.models.Lead
 
 @Suppress("TooManyFunctions")
@@ -29,6 +33,10 @@ class LeadsAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private companion object {
         const val SEND_BUTTON_DISABLED_ALPHA = 0.4f
+        const val STATUS_NOT_SENT_COLOR = 0xFF5A5A5A.toInt()
+        const val STATUS_SENDING_COLOR = 0xFF2F6BFF.toInt()
+        const val STATUS_SENT_COLOR = 0xFF1E8E5A.toInt()
+        const val STATUS_FAILED_COLOR = 0xFFC62828.toInt()
         const val TYPE_LEAD = 0
         const val TYPE_FOOTER = 1
     }
@@ -157,6 +165,7 @@ class LeadsAdapter(
             bindSelection(lead)
             bindActions(lead)
             bindWave(lead)
+            bindStatus(lead)
 
             binding.root.setOnClickListener {
                 if (selectedIds.isNotEmpty()) {
@@ -221,6 +230,21 @@ class LeadsAdapter(
                     if (recordingPaused) R.string.resume_recording else R.string.pause_recording
                 )
                 applyColorFilter(context.getProperPrimaryColor())
+            }
+        }
+
+        private fun bindStatus(lead: Lead) {
+            val (textRes, color) = when (lead.sendStatus) {
+                SEND_SENDING -> R.string.lead_status_sending to STATUS_SENDING_COLOR
+                SEND_SENT -> R.string.lead_status_sent to STATUS_SENT_COLOR
+                SEND_FAILED -> R.string.lead_status_failed to STATUS_FAILED_COLOR
+                else -> R.string.lead_status_not_sent to STATUS_NOT_SENT_COLOR
+            }
+            binding.leadStatus.apply {
+                setText(textRes)
+                backgroundTintList = ColorStateList.valueOf(color)
+                isClickable = lead.sendStatus == SEND_FAILED
+                setOnClickListener { if (lead.sendStatus == SEND_FAILED) onSendClick(lead) }
             }
         }
 

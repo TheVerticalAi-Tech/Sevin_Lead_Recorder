@@ -28,6 +28,9 @@ import org.fossify.voicerecorder.helpers.LeadRecordingActions
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
 import org.fossify.voicerecorder.helpers.RECORDING_PAUSED
+import org.fossify.voicerecorder.helpers.SEND_FAILED
+import org.fossify.voicerecorder.helpers.SEND_SENDING
+import org.fossify.voicerecorder.helpers.SEND_SENT
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
@@ -263,6 +266,29 @@ class LeadDetailActivity : SimpleActivity() {
         binding.leadDetailLocationLabel.beVisibleIf(hasLocation || hasAddress || hasPincode)
 
         bindRecording(currentLead)
+        bindSendStatus(currentLead)
+    }
+
+    private fun bindSendStatus(currentLead: Lead) {
+        val (textRes, color) = when (currentLead.sendStatus) {
+            SEND_SENDING -> R.string.lead_status_sending to SEND_SENDING_COLOR
+            SEND_SENT -> R.string.lead_status_sent to SEND_SENT_COLOR
+            SEND_FAILED -> R.string.lead_status_failed to SEND_FAILED_COLOR
+            else -> R.string.lead_status_not_sent to getProperTextColor()
+        }
+        binding.leadDetailSendStatus.apply {
+            val reason = if (currentLead.sendStatus == SEND_FAILED) currentLead.sendError else ""
+            text = if (reason.isEmpty()) getString(textRes) else "${getString(textRes)}\n$reason"
+            setTextColor(color)
+        }
+    }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun gotLeadSendStatusChanged(event: Events.LeadSendStatusChanged) {
+        if (event.leadId == leadId) {
+            LeadsHelper.getLead(this, leadId)?.let { bindLead(it) }
+        }
     }
 
     private fun bindRecording(currentLead: Lead) {
@@ -377,5 +403,8 @@ class LeadDetailActivity : SimpleActivity() {
         const val ENABLED_ALPHA = 1f
         const val DISABLED_ALPHA = 0.3f
         const val BOTTOM_BAR_TINT = 0.08f
+        const val SEND_SENDING_COLOR = 0xFF2F6BFF.toInt()
+        const val SEND_SENT_COLOR = 0xFF1E8E5A.toInt()
+        const val SEND_FAILED_COLOR = 0xFFC62828.toInt()
     }
 }

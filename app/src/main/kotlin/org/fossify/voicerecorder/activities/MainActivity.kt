@@ -45,6 +45,7 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
 import org.fossify.voicerecorder.helpers.EXTRA_QR_TEXT
+import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.services.RecorderService
@@ -113,6 +114,7 @@ class MainActivity : SimpleActivity() {
         }
 
         if (savedInstanceState == null) {
+            LeadsHelper.failInterruptedSends(this, getString(R.string.send_interrupted))
             deleteExpiredTrashedRecordings()
         } else {
             pendingFrontUri = savedInstanceState.getString(STATE_CARD_URI)?.toUri()

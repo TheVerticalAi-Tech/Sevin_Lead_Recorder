@@ -71,13 +71,23 @@ object ApiUploader {
             return
         }
 
+        val leadId = lead?.id ?: NO_LEAD_ID
+        if (leadId != NO_LEAD_ID) {
+            LeadsHelper.setSendStatus(context, leadId, SEND_SENDING)
+        }
+
         ensureBackgroundThread {
+            var error = ""
             val success = try {
                 postRecording(context, endpoint, uri, recordingPath, lead)
                 true
             } catch (e: Exception) {
                 context.showErrorToast(e)
+                error = e.message.orEmpty()
                 false
+            }
+            if (leadId != NO_LEAD_ID) {
+                LeadsHelper.setSendStatus(context, leadId, if (success) SEND_SENT else SEND_FAILED, error)
             }
             callback?.let {
                 Handler(Looper.getMainLooper()).post { it(success) }
