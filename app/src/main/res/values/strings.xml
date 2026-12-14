@@ -91,6 +91,7 @@
     <string name="recording_ready">Recording ready to send</string>
     <string name="play_recording">Play recording</string>
     <string name="pause_recording">Pause recording</string>
+    <string name="resume_recording">Resume recording</string>
     <string name="sending_audio">Sending audio…</string>
     <string name="api_endpoint_not_configured">Set the API endpoint in Settings first</string>
     <string name="audio_sent_successfully">Lead details and audio sent successfully</string>

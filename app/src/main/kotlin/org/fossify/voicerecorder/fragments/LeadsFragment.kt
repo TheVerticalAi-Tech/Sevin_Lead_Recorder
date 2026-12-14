@@ -33,6 +33,7 @@ import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.LeadRecordingActions
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.helpers.RECORDING_PAUSED
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
@@ -71,6 +72,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             onLeadClick = { lead -> openLeadDetails(lead) },
             onRecordClick = { lead -> toggleLeadRecording(lead) },
             onSendClick = { lead -> sendLeadAudio(lead) },
+            onPauseClick = { toggleLeadPause() },
             onSelectionChanged = { count -> updateSelectionBar(count) }
         )
         binding.leadsList.adapter = adapter
@@ -268,6 +270,11 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         LeadRecordingActions.toggleRecording(activity, lead) { adapter?.setRecordingLeadId(it) }
     }
 
+    private fun toggleLeadPause() {
+        val activity = context.getActivity() as? SimpleActivity ?: return
+        LeadRecordingActions.togglePause(activity)
+    }
+
     private fun sendLeadAudio(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return
         LeadRecordingActions.sendAudio(activity, lead)
@@ -282,6 +289,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             RecorderService.recordingLeadId
         }
         adapter?.setRecordingLeadId(recordingLeadId)
+        adapter?.setRecordingPaused(event.status == RECORDING_PAUSED)
     }
 
     @Suppress("unused")

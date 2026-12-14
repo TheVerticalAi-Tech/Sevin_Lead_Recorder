@@ -27,6 +27,7 @@ import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.LeadRecordingActions
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
+import org.fossify.voicerecorder.helpers.RECORDING_PAUSED
 import org.fossify.voicerecorder.helpers.RECORDING_STOPPED
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.models.Lead
@@ -42,6 +43,7 @@ class LeadDetailActivity : SimpleActivity() {
     private var lead: Lead? = null
     private var mediaPlayer: MediaPlayer? = null
     private var isPlaying = false
+    private var recordingPaused = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +65,7 @@ class LeadDetailActivity : SimpleActivity() {
         binding.leadDetailPlayButton.setOnClickListener { togglePlayback() }
         binding.leadDetailRecordButton.setOnClickListener { toggleRecording() }
         binding.leadDetailSendButton.setOnClickListener { sendAudio() }
+        binding.leadDetailPauseButton.setOnClickListener { LeadRecordingActions.togglePause(this) }
         EventBus.getDefault().register(this)
     }
 
@@ -123,8 +126,25 @@ class LeadDetailActivity : SimpleActivity() {
         LeadRecordingActions.sendAudio(this, currentLead)
     }
 
+    private fun updatePauseButton(isPaused: Boolean) {
+        recordingPaused = isPaused
+        val icon = if (isPaused) {
+            org.fossify.commons.R.drawable.ic_play_vector
+        } else {
+            org.fossify.commons.R.drawable.ic_pause_vector
+        }
+        binding.leadDetailPauseButton.apply {
+            setImageDrawable(AppCompatResources.getDrawable(context, icon))
+            contentDescription = getString(if (isPaused) R.string.resume_recording else R.string.pause_recording)
+            applyColorFilter(getProperPrimaryColor())
+        }
+    }
+
     private fun updateRecordingUi(isRecording: Boolean) {
         binding.leadDetailWaveHolder.beVisibleIf(isRecording)
+        if (!isRecording) {
+            updatePauseButton(false)
+        }
         binding.leadDetailRecordButton.apply {
             text = getString(if (isRecording) R.string.stop_recording else R.string.record_audio)
             setIconResource(
@@ -144,6 +164,9 @@ class LeadDetailActivity : SimpleActivity() {
     fun gotRecordingStatusEvent(event: Events.RecordingStatus) {
         val isRecording = event.status != RECORDING_STOPPED && RecorderService.recordingLeadId == leadId
         updateRecordingUi(isRecording)
+        if (isRecording) {
+            updatePauseButton(event.status == RECORDING_PAUSED)
+        }
     }
 
     @Suppress("unused")
@@ -155,7 +178,7 @@ class LeadDetailActivity : SimpleActivity() {
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun gotRecordingAmplitudeEvent(event: Events.RecordingAmplitude) {
-        if (binding.leadDetailWaveHolder.isVisible) {
+        if (binding.leadDetailWaveHolder.isVisible && !recordingPaused) {
             binding.leadDetailWaveView.update(event.amplitude)
         }
     }

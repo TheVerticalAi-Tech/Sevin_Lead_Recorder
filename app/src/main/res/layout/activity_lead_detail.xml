@@ -509,6 +509,18 @@
             android:visibility="gone"
             tools:visibility="visible">
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/lead_detail_pause_button"
+                android:layout_width="@dimen/normal_icon_size"
+                android:layout_height="@dimen/normal_icon_size"
+                android:layout_marginEnd="@dimen/small_margin"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/pause_recording"
+                android:focusable="true"
+                android:padding="@dimen/normal_margin"
+                android:src="@drawable/ic_pause_recording_vector" />
+
             <com.visualizer.amplitude.AudioRecordView
                 android:id="@+id/lead_detail_wave_view"
                 android:layout_width="0dp"

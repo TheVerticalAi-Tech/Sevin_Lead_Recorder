@@ -78,6 +78,15 @@ object LeadRecordingActions {
         }
     }
 
+    /** Pauses a running recording, or continues a paused one. */
+    fun togglePause(activity: SimpleActivity) {
+        if (!RecorderService.isRunning) {
+            return
+        }
+
+        activity.startService(Intent(activity, RecorderService::class.java).apply { action = TOGGLE_PAUSE })
+    }
+
     /** Asks a running recorder to re-send its status, duration and amplitude updates to the UI. */
     fun requestRecorderInfo(activity: SimpleActivity) {
         if (!RecorderService.isRunning) {

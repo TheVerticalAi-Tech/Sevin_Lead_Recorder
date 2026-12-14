@@ -24,6 +24,7 @@ class LeadsAdapter(
     private val onLeadClick: (Lead) -> Unit,
     private val onRecordClick: (Lead) -> Unit,
     private val onSendClick: (Lead) -> Unit,
+    private val onPauseClick: (Lead) -> Unit,
     private val onSelectionChanged: (Int) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private companion object {
@@ -36,6 +37,7 @@ class LeadsAdapter(
     private val selectedIds = LinkedHashSet<Long>()
     private var recordingLeadId = NO_LEAD_ID
     private var recordingDuration = 0
+    private var recordingPaused = false
     private var recyclerView: RecyclerView? = null
 
     @SuppressLint("NotifyDataSetChanged")
@@ -66,6 +68,7 @@ class LeadsAdapter(
         }
         recordingLeadId = leadId
         recordingDuration = 0
+        recordingPaused = false
         notifyItemRangeChanged(0, leads.size)
     }
 
@@ -75,7 +78,18 @@ class LeadsAdapter(
     }
 
     fun updateRecordingAmplitude(amplitude: Int) {
-        recordingHolder()?.updateAmplitude(amplitude)
+        if (!recordingPaused) {
+            recordingHolder()?.updateAmplitude(amplitude)
+        }
+    }
+
+    fun setRecordingPaused(paused: Boolean) {
+        if (recordingPaused == paused) {
+            return
+        }
+
+        recordingPaused = paused
+        recordingHolder()?.updatePauseButton()
     }
 
     private fun recordingHolder(): LeadViewHolder? {
@@ -184,6 +198,21 @@ class LeadsAdapter(
             binding.leadWaveView.update(amplitude)
         }
 
+        fun updatePauseButton() {
+            val icon = if (recordingPaused) {
+                org.fossify.commons.R.drawable.ic_play_vector
+            } else {
+                org.fossify.commons.R.drawable.ic_pause_vector
+            }
+            binding.leadWavePause.apply {
+                setImageDrawable(AppCompatResources.getDrawable(context, icon))
+                contentDescription = context.getString(
+                    if (recordingPaused) R.string.resume_recording else R.string.pause_recording
+                )
+                applyColorFilter(context.getProperPrimaryColor())
+            }
+        }
+
         private fun bindWave(lead: Lead) {
             val isRecording = lead.id == recordingLeadId
             binding.leadWaveHolder.beVisibleIf(isRecording)
@@ -195,6 +224,8 @@ class LeadsAdapter(
             binding.leadWaveView.recreate()
             binding.leadWaveTime.setTextColor(context.getProperTextColor())
             updateDuration(recordingDuration)
+            updatePauseButton()
+            binding.leadWavePause.setOnClickListener { onPauseClick(lead) }
         }
 
         private fun bindActions(lead: Lead) {
