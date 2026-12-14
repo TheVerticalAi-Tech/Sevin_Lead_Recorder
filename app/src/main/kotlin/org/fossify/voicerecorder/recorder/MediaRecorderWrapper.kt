@@ -10,7 +10,7 @@ class MediaRecorderWrapper(val context: Context) : Recorder {
 
     @Suppress("DEPRECATION")
     private var recorder = MediaRecorder().apply {
-        setAudioSource(context.config.microphoneMode)
+        setAudioSource(NoiseReduction.audioSource(context))
         setOutputFormat(context.config.getOutputFormat())
         setAudioEncoder(context.config.getAudioEncoder())
         setAudioEncodingBitRate(context.config.bitrate)

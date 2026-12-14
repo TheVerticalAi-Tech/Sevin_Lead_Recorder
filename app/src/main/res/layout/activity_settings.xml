@@ -187,6 +187,21 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_noise_reduction_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_noise_reduction"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/noise_reduction" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_save_recordings_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"

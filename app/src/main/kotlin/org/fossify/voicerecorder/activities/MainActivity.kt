@@ -44,6 +44,7 @@ import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
+import org.fossify.voicerecorder.helpers.EXTRA_QR_TEXT
 import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.services.RecorderService
@@ -82,6 +83,18 @@ class MainActivity : SimpleActivity() {
         pendingFrontUri = null
         val backUri = if (result.resultCode == Activity.RESULT_OK) getCardUri(CARD_BACK_FILE_NAME) else null
         EventBus.getDefault().post(Events.CardImageCaptured(frontUri, backUri))
+    }
+
+    private val crmScanLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        result ->
+        val text = result.data?.getStringExtra(EXTRA_QR_TEXT)
+        if (result.resultCode == Activity.RESULT_OK && !text.isNullOrEmpty()) {
+            EventBus.getDefault().post(Events.CrmQrScanned(text))
+        }
+    }
+
+    fun launchCrmScan() {
+        crmScanLauncher.launch(Intent(this, ScanQrActivity::class.java))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

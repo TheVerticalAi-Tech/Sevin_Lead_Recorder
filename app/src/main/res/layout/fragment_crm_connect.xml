@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <org.fossify.voicerecorder.fragments.CrmConnectFragment xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/crm_connect_holder"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -23,43 +24,82 @@
             android:textSize="@dimen/extra_big_text_size"
             android:textStyle="bold" />
 
-        <org.fossify.commons.views.MyTextView
-            android:id="@+id/crm_description"
+        <LinearLayout
+            android:id="@+id/crm_disconnected_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/small_margin"
-            android:alpha="0.7"
-            android:text="@string/crm_connect_description"
-            android:textSize="@dimen/normal_text_size" />
+            android:orientation="vertical">
 
-        <org.fossify.commons.views.MyTextInputLayout
-            android:id="@+id/crm_endpoint_hint"
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/crm_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/small_margin"
+                android:alpha="0.7"
+                android:text="@string/crm_connect_description"
+                android:textSize="@dimen/normal_text_size" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/crm_scan_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/big_margin"
+                android:text="@string/crm_scan_qr"
+                app:icon="@drawable/ic_scanner_vector" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/crm_connected_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/big_margin"
-            android:hint="@string/api_endpoint"
-            app:boxStrokeErrorColor="@color/color_error"
-            app:errorEnabled="true"
-            app:errorIconDrawable="@null"
-            app:errorTextColor="@color/color_error">
+            android:background="@drawable/business_card_background"
+            android:orientation="vertical"
+            android:padding="@dimen/big_margin"
+            android:visibility="gone">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/crm_endpoint_value"
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/crm_status_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textUri"
-                android:singleLine="true"
-                android:textCursorDrawable="@null"
-                android:textSize="@dimen/bigger_text_size" />
+                android:alpha="0.7"
+                android:text="@string/crm_connected_label"
+                android:textSize="@dimen/smaller_text_size" />
 
-        </org.fossify.commons.views.MyTextInputLayout>
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/crm_workspace"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tiny_margin"
+                android:textSize="@dimen/big_text_size"
+                android:textStyle="bold"
+                tools:text="Juniper Lane Salon &amp; Studio" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/crm_save_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/normal_margin"
-            android:text="@string/crm_connect_save" />
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/crm_user"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/small_margin"
+                android:textSize="@dimen/normal_text_size"
+                tools:text="Admin User (admin@example.com)" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/crm_expiry"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tiny_margin"
+                android:alpha="0.7"
+                android:textSize="@dimen/smaller_text_size"
+                tools:text="Token expires on 12 Mar 2027" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/crm_disconnect_button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/big_margin"
+                android:text="@string/crm_disconnect" />
+        </LinearLayout>
     </LinearLayout>
 
 </org.fossify.voicerecorder.fragments.CrmConnectFragment>

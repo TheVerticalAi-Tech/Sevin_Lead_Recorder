@@ -163,7 +163,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
-        if (activity.config.uploadApiUrl.isBlank()) {
+        if (!activity.config.isCrmConnected && activity.config.uploadApiUrl.isBlank()) {
             activity.toast(R.string.api_endpoint_not_configured)
             return
         }
@@ -305,7 +305,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
-        if (activity.config.uploadApiUrl.isBlank()) {
+        if (!activity.config.isCrmConnected && activity.config.uploadApiUrl.isBlank()) {
             activity.toast(R.string.api_endpoint_not_configured)
             return
         }

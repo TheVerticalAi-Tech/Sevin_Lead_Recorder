@@ -76,6 +76,7 @@ class SettingsActivity : SimpleActivity() {
         setupMicrophoneMode()
         setupRecordAfterLaunch()
         setupKeepScreenOn()
+        setupNoiseReduction()
         setupUseRecycleBin()
         setupEmptyRecycleBin()
         updateTextColors(binding.settingsNestedScrollview)
@@ -294,6 +295,14 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsKeepScreenOnHolder.setOnClickListener {
             binding.settingsKeepScreenOn.toggle()
             config.keepScreenOn = binding.settingsKeepScreenOn.isChecked
+        }
+    }
+
+    private fun setupNoiseReduction() {
+        binding.settingsNoiseReduction.isChecked = config.noiseReduction
+        binding.settingsNoiseReductionHolder.setOnClickListener {
+            binding.settingsNoiseReduction.toggle()
+            config.noiseReduction = binding.settingsNoiseReduction.isChecked
         }
     }
 

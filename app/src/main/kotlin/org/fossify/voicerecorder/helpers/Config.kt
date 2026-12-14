@@ -91,6 +91,51 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(KEEP_SCREEN_ON, true)
         set(keepScreenOn) = prefs.edit().putBoolean(KEEP_SCREEN_ON, keepScreenOn).apply()
 
+    var noiseReduction: Boolean
+        get() = prefs.getBoolean(NOISE_REDUCTION, false)
+        set(noiseReduction) = prefs.edit { putBoolean(NOISE_REDUCTION, noiseReduction) }
+
+    var crmApiUrl: String
+        get() = prefs.getString(CRM_API_URL, "")!!
+        set(crmApiUrl) = prefs.edit { putString(CRM_API_URL, crmApiUrl) }
+
+    /** The CRM access token. It is stored encrypted and never written to plain preferences. */
+    var crmToken: String
+        get() = SecureStore.decrypt(prefs.getString(CRM_TOKEN_ENCRYPTED, "")!!).orEmpty()
+        set(crmToken) = prefs.edit {
+            putString(CRM_TOKEN_ENCRYPTED, if (crmToken.isEmpty()) "" else SecureStore.encrypt(crmToken))
+        }
+
+    var crmWorkspace: String
+        get() = prefs.getString(CRM_WORKSPACE, "")!!
+        set(crmWorkspace) = prefs.edit { putString(CRM_WORKSPACE, crmWorkspace) }
+
+    var crmUserName: String
+        get() = prefs.getString(CRM_USER_NAME, "")!!
+        set(crmUserName) = prefs.edit { putString(CRM_USER_NAME, crmUserName) }
+
+    var crmUserEmail: String
+        get() = prefs.getString(CRM_USER_EMAIL, "")!!
+        set(crmUserEmail) = prefs.edit { putString(CRM_USER_EMAIL, crmUserEmail) }
+
+    var crmExpiresAt: String
+        get() = prefs.getString(CRM_EXPIRES_AT, "")!!
+        set(crmExpiresAt) = prefs.edit { putString(CRM_EXPIRES_AT, crmExpiresAt) }
+
+    val isCrmConnected: Boolean
+        get() = crmApiUrl.isNotEmpty() && crmToken.isNotEmpty()
+
+    fun clearCrmConnection() {
+        prefs.edit {
+            remove(CRM_API_URL)
+            remove(CRM_TOKEN_ENCRYPTED)
+            remove(CRM_WORKSPACE)
+            remove(CRM_USER_NAME)
+            remove(CRM_USER_EMAIL)
+            remove(CRM_EXPIRES_AT)
+        }
+    }
+
     var wasMicModeWarningShown: Boolean
         get() = prefs.getBoolean(WAS_MIC_MODE_WARNING_SHOWN, false)
         set(wasMicModeWarningShown) = prefs.edit {

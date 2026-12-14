@@ -8,4 +8,8 @@
         android:icon="@drawable/ic_edit_vector"
         android:title="@string/edit"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/lead_detail_send_crm"
+        android:title="@string/crm_send_to_crm"
+        app:showAsAction="never" />
 </menu>

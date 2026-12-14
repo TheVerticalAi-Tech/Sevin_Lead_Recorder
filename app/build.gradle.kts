@@ -147,5 +147,10 @@ dependencies {
     implementation(libs.autofittextview)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.zxing.core)
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     detektPlugins(libs.compose.detekt)
 }

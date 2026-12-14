@@ -35,12 +35,14 @@ class Mp3Recorder(val context: Context) : Recorder {
 
     @SuppressLint("MissingPermission")
     private val audioRecord = AudioRecord(
-        context.config.microphoneMode,
+        NoiseReduction.audioSource(context),
         context.config.samplingRate,
         AudioFormat.CHANNEL_IN_MONO,
         AudioFormat.ENCODING_PCM_16BIT,
         minBufferSize * 2
     )
+
+    private val effects = NoiseReduction.attachEffects(context, audioRecord.audioSessionId)
 
     override fun setOutputFile(path: String) {
         outputPath = path
@@ -114,6 +116,7 @@ class Mp3Recorder(val context: Context) : Recorder {
     override fun release() {
         androidLame?.flush(mp3buffer)
         outputStream?.close()
+        effects.forEach { it.release() }
         audioRecord.release()
     }
 

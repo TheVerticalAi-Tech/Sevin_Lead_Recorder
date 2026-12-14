@@ -11,11 +11,15 @@ import org.fossify.commons.extensions.getFormattedDuration
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.showErrorToast
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.views.MyTextView
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ActivityLeadDetailBinding
 import org.fossify.voicerecorder.dialogs.AddLeadDialog
+import org.fossify.voicerecorder.extensions.config
+import org.fossify.voicerecorder.helpers.CrmApi
+import org.fossify.voicerecorder.helpers.CrmException
 import org.fossify.voicerecorder.helpers.EXTRA_LEAD_ID
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.NO_LEAD_ID
@@ -75,7 +79,28 @@ class LeadDetailActivity : SimpleActivity() {
                     true
                 }
 
+                R.id.lead_detail_send_crm -> {
+                    sendToCrm()
+                    true
+                }
+
                 else -> false
+            }
+        }
+    }
+
+    private fun sendToCrm() {
+        val currentLead = lead ?: return
+        if (!config.isCrmConnected) {
+            toast(R.string.crm_not_connected)
+            return
+        }
+
+        CrmApi.createLead(this, currentLead) { result ->
+            result.onSuccess {
+                toast(if (it.alreadyExisted) R.string.crm_lead_exists else R.string.crm_lead_sent)
+            }.onFailure {
+                toast(if (it is CrmException) it.message else getString(R.string.crm_connect_failed))
             }
         }
     }

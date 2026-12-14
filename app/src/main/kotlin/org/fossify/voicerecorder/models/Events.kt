@@ -15,5 +15,7 @@ class Events {
         val duration: Int = 0
     )
     class ActiveLeadChanged internal constructor()
+    class CrmQrScanned internal constructor(val text: String)
+    class CrmConnectionChanged internal constructor()
     class CardImageCaptured internal constructor(val uri: Uri, val backUri: Uri? = null)
 }
