@@ -41,6 +41,8 @@ object BusinessCardParser {
     private val ADDRESS_HINT_REGEX = Regex(
         "(?i)\\b(road|rd\\.?|street|st\\.?|avenue|ave\\.?|lane|nagar|colony|block|sector|district|pincode|\\d{6})\\b"
     )
+    // a door number: "No.34", "No 34", "#12", a line starting with a number, or "New No.171" inside a line
+    private val DOOR_NUMBER_REGEX = Regex("(?i)^\\s*#?\\s*\\d|\\bno\\s*[.:-]?\\s*\\d")
     private val COMPANY_HINT_REGEX = Regex(
         "(?i)\\b(pvt|ltd|limited|inc|corp|services|solutions|technologies|consulting|finance|group|" +
             "company|studios?|labs|enterprises|agency|media)\\b"
@@ -48,7 +50,7 @@ object BusinessCardParser {
     private val COUNTRY_HINT_REGEX = Regex(
         "(?i)\\b(india|united states|usa|uk|canada|australia|germany|france|singapore|uae|dubai|new zealand)\\b"
     )
-    private val SEPARATOR_REGEX = Regex("[|@,;:]")
+    private val SEPARATOR_REGEX = Regex("[|@;:]")
     // a pincode here is 6 digits starting with 6, written as 600026, 600 026 or 600-026
     private val PINCODE_REGEX = Regex("(?<!\\d)6\\d{2}[\\s-]?\\d{3}(?!\\d)")
     private val WHITESPACE_REGEX = Regex("\\s+")
@@ -72,7 +74,8 @@ object BusinessCardParser {
 
         val numbers = rankPhones(withoutWebsites.flatMap { findPhones(it) })
 
-        val leftover = withoutWebsites
+        // rows keep their commas so a street address reads naturally; leftover is used to find fields
+        val rows = withoutWebsites
             .map { line ->
                 line.replace(PHONE_REGEX, " ")
                     .replace(FIELD_LABEL_REGEX, " ")
@@ -81,18 +84,24 @@ object BusinessCardParser {
                     .trim()
             }
             .filter { it.isNotBlank() }
+        val leftover = rows.map { it.replace(',', ' ').replace(WHITESPACE_REGEX, " ").trim() }
 
-        return buildDraft(leftover, email, website, numbers)
+        return buildDraft(rows, leftover, email, website, numbers)
     }
 
-    private fun buildDraft(leftover: List<String>, email: String, website: String, numbers: List<String>): LeadDraft {
+    private fun buildDraft(
+        rows: List<String>,
+        leftover: List<String>,
+        email: String,
+        website: String,
+        numbers: List<String>
+    ): LeadDraft {
         val company = leftover.firstOrNull { COMPANY_HINT_REGEX.containsMatchIn(it) }.orEmpty()
-        val addressLines = leftover.filter {
-            (ADDRESS_HINT_REGEX.containsMatchIn(it) || PINCODE_REGEX.containsMatchIn(it)) && it != company
-        }
+        val addressIndexes = leftover.indices.filter { leftover[it] != company && isAddressLine(leftover[it]) }
+        val addressLines = addressIndexes.map { leftover[it] }
         val pincode = leftover.firstNotNullOfOrNull { PINCODE_REGEX.find(it) }?.value
             ?.filter { it.isDigit() }.orEmpty()
-        val address = addressLines.joinToString(", ")
+        val address = addressIndexes.joinToString(", ") { rows[it].trim(',', ' ') }
         val location = leftover.firstOrNull { COUNTRY_HINT_REGEX.containsMatchIn(it) }
             ?: addressLines.firstOrNull { it.length <= SHORT_LOCATION_LENGTH && !it.any { char -> char.isDigit() } }
             ?: ""
@@ -152,6 +161,9 @@ object BusinessCardParser {
     private fun cleanToken(token: String) = token.replace(WEBSITE_LABEL_REGEX, "")
         .trimStart { !it.isLetterOrDigit() }
         .trimEnd { it in TRAILING_PUNCTUATION }
+
+    private fun isAddressLine(line: String) = ADDRESS_HINT_REGEX.containsMatchIn(line) ||
+        PINCODE_REGEX.containsMatchIn(line) || DOOR_NUMBER_REGEX.containsMatchIn(line)
 
     private fun websiteTokens(line: String) = line.split(WHITESPACE_REGEX)
         .map { cleanToken(it) }

@@ -172,4 +172,46 @@ class BusinessCardParserTest {
         assertEquals("kapil@explorico.in", draft.email)
         assertEquals("www.explorico.in", draft.website)
     }
+
+    @Test
+    fun lineStartingWithNoIsTheAddress() {
+        val draft = BusinessCardParser.parse("Ravi Kumar\nNo.34, Anna Salai\nChennai")
+        assertEquals("Ravi Kumar", draft.name)
+        assertTrue(draft.address.contains("No.34, Anna Salai"))
+    }
+
+    @Test
+    fun noWithSpaceOrColonAndHashNumbersAreAddresses() {
+        assertTrue(BusinessCardParser.parse("No 34 Gandhi Street").address.contains("No 34 Gandhi Street"))
+        assertEquals("No 12, Nehru Nagar", BusinessCardParser.parse("No: 12, Nehru Nagar").address)
+        assertTrue(BusinessCardParser.parse("#12, Lake View").address.contains("#12, Lake View"))
+    }
+
+    @Test
+    fun lineStartingWithANumberIsTheAddress() {
+        assertTrue(BusinessCardParser.parse("34, MG Road").address.contains("34, MG Road"))
+        assertTrue(BusinessCardParser.parse("171/2 Arcot Road").address.contains("171/2 Arcot Road"))
+        assertTrue(BusinessCardParser.parse("2nd Floor, Orchid Plaza").address.contains("2nd Floor"))
+    }
+
+    @Test
+    fun noInTheMiddleOfALineMarksTheAddress() {
+        val draft = BusinessCardParser.parse("Muthulingam V\nNew No.171, Old No.92, Vadapalani")
+        assertEquals("Muthulingam V", draft.name)
+        assertTrue(draft.address.contains("New No.171"))
+    }
+
+    @Test
+    fun companyStartingWithADigitIsStillTheCompany() {
+        val draft = BusinessCardParser.parse("3M India Pvt Ltd\nNo.34, Anna Salai")
+        assertEquals("3M India Pvt Ltd", draft.company)
+        assertEquals("No.34, Anna Salai", draft.address)
+    }
+
+    @Test
+    fun phoneLabelWithNoIsNotAnAddress() {
+        val draft = BusinessCardParser.parse("Ravi Kumar\nMob No: +91 98415 38425")
+        assertEquals("", draft.address)
+        assertEquals("+919841538425", draft.number)
+    }
 }
