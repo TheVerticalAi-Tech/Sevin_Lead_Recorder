@@ -1,0 +1,80 @@
+package org.fossify.voicerecorder.helpers
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BusinessCardParserTest {
+    @Test
+    fun emailDomainIsNotTakenAsWebsite() {
+        val draft = BusinessCardParser.parse("Ravi Kumar\ninfo@sabarimusical.com")
+        assertEquals("info@sabarimusical.com", draft.email)
+        assertEquals("", draft.website)
+    }
+
+    @Test
+    fun websiteWithWwwOrKnownEndingIsFound() {
+        assertEquals("www.sabarimusicals.com", BusinessCardParser.parse("www.sabarimusicals.com").website)
+        assertEquals("avsolutions.co.in", BusinessCardParser.parse("Web: avsolutions.co.in").website)
+        assertEquals("example.org", BusinessCardParser.parse("example.org").website)
+    }
+
+    @Test
+    fun companySuffixIsNotAWebsite() {
+        assertEquals("", BusinessCardParser.parse("AV Solutions Pvt.Ltd").website)
+    }
+
+    @Test
+    fun mobileIsPreferredOverLandlineListedFirst() {
+        val draft = BusinessCardParser.parse("Tel: 044-2473 1219\nM: +91 98415 38425")
+        assertEquals("+919841538425", draft.number)
+    }
+
+    @Test
+    fun plusNinetyOneMobileWithoutLabelIsMobile() {
+        assertEquals("+919841822558", BusinessCardParser.parse("+91 98418 22558").number)
+        assertEquals("+919841538425", BusinessCardParser.parse("+919841538425").number)
+    }
+
+    @Test
+    fun plainTenDigitMobileGetsCountryCode() {
+        assertEquals("+919876543210", BusinessCardParser.parse("98765 43210").number)
+    }
+
+    @Test
+    fun plusNinetyOneWithAreaCodeIsLandlineAndLosesToMobile() {
+        val draft = BusinessCardParser.parse("+91 44 2473 1219\n98415 38425")
+        assertEquals("+919841538425", draft.number)
+    }
+
+    @Test
+    fun faxIsNeverUsedAsThePhone() {
+        val draft = BusinessCardParser.parse("Fax: +91 98415 38425\nTel: 044 2473 1219")
+        assertEquals("04424731219", draft.number.replace(" ", ""))
+    }
+
+    @Test
+    fun labelledMobileBeatsPatternWhenSecondNumberIsMobileToo() {
+        val draft = BusinessCardParser.parse("Ph: 98415 11111\nMob: 98415 22222")
+        assertEquals("+919841511111", draft.number)
+    }
+
+    @Test
+    fun otherCountryNumberKeepsItsPrefix() {
+        assertEquals("+14155550123", BusinessCardParser.parse("+1 415 555 0123").number)
+    }
+
+    @Test
+    fun labelsAreRemovedBeforeNameAndCompanyDetection() {
+        val draft = BusinessCardParser.parse(
+            "Muthulingam V\nAV Solutions Pvt. Ltd.\nE: info@sabarimusical.com\n" +
+                "M: +91 98415 38425\nW: www.sabarimusicals.com"
+        )
+        assertEquals("Muthulingam V", draft.name)
+        assertEquals("AV Solutions Pvt. Ltd.", draft.company)
+        assertEquals("info@sabarimusical.com", draft.email)
+        assertEquals("www.sabarimusicals.com", draft.website)
+        assertEquals("+919841538425", draft.number)
+        assertTrue(draft.address.isEmpty())
+    }
+}

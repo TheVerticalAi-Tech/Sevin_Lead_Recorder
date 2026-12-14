@@ -147,6 +147,7 @@ dependencies {
     implementation(libs.autofittextview)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.zxing.core)
+    testImplementation(libs.junit)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)

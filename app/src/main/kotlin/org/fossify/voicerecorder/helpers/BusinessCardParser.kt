@@ -2,15 +2,33 @@ package org.fossify.voicerecorder.helpers
 
 import org.fossify.voicerecorder.models.LeadDraft
 
+/**
+ * Turns the text read from a business card into a [LeadDraft].
+ *
+ * Contact details are found in a fixed order so the rules do not clash: emails first, then
+ * websites (on what is left), then phone numbers. Whatever remains is used for the name,
+ * company and address.
+ */
+@Suppress("TooManyFunctions")
 object BusinessCardParser {
-    private val EMAIL_REGEX = Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+")
-    private val PHONE_REGEX = Regex("\\+?[\\d][\\d\\s().-]{6,}\\d")
+    private enum class PhoneKind { MOBILE, LANDLINE, FAX, OTHER }
+
+    private data class Phone(val number: String, val kind: PhoneKind)
+
+    private val EMAIL_REGEX = Regex("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)*\\.[A-Za-z]{2,}")
     private val WEBSITE_REGEX = Regex(
-        "(?:https?://|www\\.)[\\w.-]+\\.[\\w]{2,}[^\\s]*" +
-            "|(?:[\\w-]+\\.)+(?:com|in|net|org|io|co|ai|app|dev|xyz|me|uk|us|au|ca|info|biz)" +
-            "(?:/[^\\s]*)?",
-        RegexOption.IGNORE_CASE
+        "(?i)^(?:(?:https?://|www\\.)[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,}(?:[/?#]\\S*)?" +
+            "|(?:[\\w-]+\\.)+(?:co\\.in|org\\.in|net\\.in|ac\\.in|com|in|org|net|io|co|ai|app|dev|xyz|me|uk|us|" +
+            "au|ca|info|biz|edu|gov)(?:/\\S*)?)$"
     )
+    private val PHONE_REGEX = Regex("\\+?\\d[\\d\\s().-]{6,}\\d")
+    private val WEBSITE_LABEL_REGEX = Regex("(?i)^(?:web(?:site)?|url|w)\\s*[:=]\\s*")
+    private val FIELD_LABEL_REGEX = Regex(
+        "(?i)(?<![\\w])(?:e-?mail|mail|web(?:site)?|mobile|mob|cell|whatsapp|telephone|tel|phone|ph|" +
+            "office|off|fax|[metwf])\\s*[:=]"
+    )
+    private val MOBILE_LABEL_REGEX = Regex("(?i)(?<![\\w])(?:mobile|mob|cell|whatsapp|wa|m)\\s*[:=.\\-]?\\s*$")
+    private val FAX_LABEL_REGEX = Regex("(?i)(?<![\\w])(?:fax|f)\\s*[:=.\\-]?\\s*$")
     private val ADDRESS_HINT_REGEX = Regex(
         "(?i)\\b(road|rd\\.?|street|st\\.?|avenue|ave\\.?|lane|nagar|colony|block|sector|district|pincode|\\d{6})\\b"
     )
@@ -22,23 +40,44 @@ object BusinessCardParser {
         "(?i)\\b(india|united states|usa|uk|canada|australia|germany|france|singapore|uae|dubai|new zealand)\\b"
     )
     private val SEPARATOR_REGEX = Regex("[|@,;:]")
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private const val TRAILING_PUNCTUATION = ".,;:)>"
+
+    private const val INDIA_CODE = "91"
+    private const val INDIA_NUMBER_LENGTH = 10
+    private const val MIN_LOCAL_NUMBER_LENGTH = 6
+    private const val MAX_NAME_LENGTH = 40
+    private const val MAX_NAME_TOKENS = 4
+    private const val SHORT_LOCATION_LENGTH = 30
 
     fun parse(text: String): LeadDraft {
         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val email = EMAIL_REGEX.find(text)?.value.orEmpty()
-        val website = WEBSITE_REGEX.find(text)?.value.orEmpty()
-        val phone = PHONE_REGEX.find(text)?.value.orEmpty()
 
-        val leftover = lines
+        val email = EMAIL_REGEX.find(text)?.value.orEmpty()
+        val withoutEmails = lines.map { it.replace(EMAIL_REGEX, " ") }
+
+        val website = findWebsite(withoutEmails)
+        val withoutWebsites = withoutEmails.map { removeWebsites(it) }
+
+        val phones = withoutWebsites.flatMap { findPhones(it) }
+        val phone = (phones.firstOrNull { it.kind == PhoneKind.MOBILE }
+            ?: phones.firstOrNull { it.kind == PhoneKind.OTHER }
+            ?: phones.firstOrNull { it.kind == PhoneKind.LANDLINE })?.number.orEmpty()
+
+        val leftover = withoutWebsites
             .map { line ->
-                line.replace(EMAIL_REGEX, "")
-                    .replace(WEBSITE_REGEX, "")
-                    .replace(PHONE_REGEX, "")
+                line.replace(PHONE_REGEX, " ")
+                    .replace(FIELD_LABEL_REGEX, " ")
                     .replace(SEPARATOR_REGEX, " ")
+                    .replace(WHITESPACE_REGEX, " ")
                     .trim()
             }
             .filter { it.isNotBlank() }
 
+        return buildDraft(leftover, email, website, phone)
+    }
+
+    private fun buildDraft(leftover: List<String>, email: String, website: String, phone: String): LeadDraft {
         val company = leftover.firstOrNull { COMPANY_HINT_REGEX.containsMatchIn(it) }.orEmpty()
         val addressLines = leftover.filter { ADDRESS_HINT_REGEX.containsMatchIn(it) && it != company }
         val address = addressLines.joinToString(", ")
@@ -60,6 +99,75 @@ object BusinessCardParser {
         )
     }
 
+    private fun cleanToken(token: String) =
+        token.replace(WEBSITE_LABEL_REGEX, "").trimEnd { it in TRAILING_PUNCTUATION }
+
+    private fun websiteTokens(line: String) = line.split(WHITESPACE_REGEX)
+        .map { cleanToken(it) }
+        .filter { it.isNotEmpty() && WEBSITE_REGEX.matches(it) }
+
+    private fun findWebsite(lines: List<String>): String =
+        lines.firstNotNullOfOrNull { websiteTokens(it).firstOrNull() }.orEmpty()
+
+    private fun removeWebsites(line: String): String = line.split(WHITESPACE_REGEX)
+        .filterNot { token ->
+            val cleaned = cleanToken(token)
+            cleaned.isNotEmpty() && WEBSITE_REGEX.matches(cleaned)
+        }
+        .joinToString(" ")
+
+    /** Finds every phone number in a line and works out whether it is a mobile, landline or fax number. */
+    private fun findPhones(line: String): List<Phone> {
+        val phones = mutableListOf<Phone>()
+        var previousEnd = 0
+        for (match in PHONE_REGEX.findAll(line)) {
+            val label = line.substring(previousEnd, match.range.first)
+            previousEnd = match.range.last + 1
+            val digits = match.value.filter { it.isDigit() }
+            if (digits.length < MIN_LOCAL_NUMBER_LENGTH) {
+                continue
+            }
+
+            val hasPlus = match.value.trimStart().startsWith("+")
+            phones += Phone(normalize(digits, hasPlus), classify(digits, hasPlus, label))
+        }
+
+        return phones
+    }
+
+    private fun classify(digits: String, hasPlus: Boolean, label: String): PhoneKind {
+        if (FAX_LABEL_REGEX.containsMatchIn(label)) {
+            return PhoneKind.FAX
+        }
+
+        if (MOBILE_LABEL_REGEX.containsMatchIn(label)) {
+            return PhoneKind.MOBILE
+        }
+
+        return when {
+            hasPlus && digits.startsWith(INDIA_CODE) -> indianKind(digits.removePrefix(INDIA_CODE))
+            hasPlus -> PhoneKind.OTHER
+            digits.startsWith("0") -> indianKind(digits.removePrefix("0"))
+            else -> indianKind(digits)
+        }
+    }
+
+    private fun indianKind(national: String) =
+        if (national.length == INDIA_NUMBER_LENGTH && national.first() in '6'..'9') {
+            PhoneKind.MOBILE
+        } else {
+            PhoneKind.LANDLINE
+        }
+
+    private fun normalize(digits: String, hasPlus: Boolean): String {
+        val national = if (hasPlus || !digits.startsWith("0")) digits else digits.removePrefix("0")
+        return when {
+            hasPlus -> "+$digits"
+            national.length == INDIA_NUMBER_LENGTH && national.first() in '6'..'9' -> "+$INDIA_CODE$national"
+            else -> digits
+        }
+    }
+
     private fun looksLikePersonName(line: String): Boolean {
         if (line.length > MAX_NAME_LENGTH) {
             return false
@@ -72,9 +180,4 @@ object BusinessCardParser {
 
         return tokens.all { token -> token.firstOrNull()?.isLetter() == true }
     }
-
-    private const val MAX_NAME_LENGTH = 40
-    private const val MAX_NAME_TOKENS = 4
-    private const val SHORT_LOCATION_LENGTH = 30
-    private val WHITESPACE_REGEX = Regex("\\s+")
 }
