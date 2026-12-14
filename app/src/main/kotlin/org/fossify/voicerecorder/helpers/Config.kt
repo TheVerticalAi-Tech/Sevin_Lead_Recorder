@@ -95,6 +95,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(NOISE_REDUCTION, false)
         set(noiseReduction) = prefs.edit { putBoolean(NOISE_REDUCTION, noiseReduction) }
 
+    var autoSendLeadAudio: Boolean
+        get() = prefs.getBoolean(AUTO_SEND_LEAD_AUDIO, false)
+        set(autoSendLeadAudio) = prefs.edit { putBoolean(AUTO_SEND_LEAD_AUDIO, autoSendLeadAudio) }
+
     var crmApiUrl: String
         get() = prefs.getString(CRM_API_URL, "")!!
         set(crmApiUrl) = prefs.edit { putString(CRM_API_URL, crmApiUrl) }

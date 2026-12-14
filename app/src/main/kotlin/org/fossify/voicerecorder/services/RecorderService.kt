@@ -113,7 +113,7 @@ class RecorderService : Service() {
             LeadsHelper.getLead(this, requestedLeadId)
         }
         recordingLeadId = recordingLead?.id ?: NO_LEAD_ID
-        autoUploadRecording = requestedLeadId == NO_LEAD_ID
+        autoUploadRecording = requestedLeadId == NO_LEAD_ID || config.autoSendLeadAudio
 
         val defaultFolder = File(config.saveRecordingsFolder)
         if (!defaultFolder.exists()) {
@@ -316,7 +316,25 @@ class RecorderService : Service() {
         val savedLeadId = if (isLeadRecording) leadId else NO_LEAD_ID
         EventBus.getDefault().post(Events.RecordingSaved(savedUri, savedLeadId, duration))
         if (autoUpload) {
+            uploadSavedRecording(savedUri, path, lead, isLeadRecording)
+        }
+    }
+
+    private fun uploadSavedRecording(savedUri: Uri, path: String, lead: Lead?, isLeadRecording: Boolean) {
+        if (!isLeadRecording) {
             ApiUploader.uploadRecording(this, savedUri, path, lead)
+            return
+        }
+
+        // a lead's audio is sent because the user turned automatic sending on, so tell them how it went
+        if (!config.isCrmConnected && config.uploadApiUrl.isBlank()) {
+            toast(R.string.api_endpoint_not_configured)
+            return
+        }
+
+        toast(R.string.sending_audio)
+        ApiUploader.uploadRecording(this, savedUri, path, lead) { success ->
+            toast(if (success) R.string.audio_sent_successfully else R.string.audio_send_failed)
         }
     }
 

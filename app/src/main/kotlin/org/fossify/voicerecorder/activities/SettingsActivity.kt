@@ -77,6 +77,7 @@ class SettingsActivity : SimpleActivity() {
         setupRecordAfterLaunch()
         setupKeepScreenOn()
         setupNoiseReduction()
+        setupAutoSend()
         setupUseRecycleBin()
         setupEmptyRecycleBin()
         updateTextColors(binding.settingsNestedScrollview)
@@ -295,6 +296,14 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsKeepScreenOnHolder.setOnClickListener {
             binding.settingsKeepScreenOn.toggle()
             config.keepScreenOn = binding.settingsKeepScreenOn.isChecked
+        }
+    }
+
+    private fun setupAutoSend() {
+        binding.settingsAutoSend.isChecked = config.autoSendLeadAudio
+        binding.settingsAutoSendHolder.setOnClickListener {
+            binding.settingsAutoSend.toggle()
+            config.autoSendLeadAudio = binding.settingsAutoSend.isChecked
         }
     }
 
