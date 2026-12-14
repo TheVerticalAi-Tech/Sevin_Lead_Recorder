@@ -4,11 +4,13 @@ import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFormattedDuration
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.showErrorToast
@@ -66,6 +68,7 @@ class LeadDetailActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+        setupBottomBarColor()
         val currentLead = LeadsHelper.getLead(this, leadId)
         if (currentLead == null) {
             finish()
@@ -99,6 +102,12 @@ class LeadDetailActivity : SimpleActivity() {
                 else -> false
             }
         }
+    }
+
+    /** A solid bar, so the lead details do not show through behind the buttons. */
+    private fun setupBottomBarColor() {
+        val color = ColorUtils.blendARGB(getProperBackgroundColor(), getProperTextColor(), BOTTOM_BAR_TINT)
+        binding.leadDetailBottomBar.setBackgroundColor(color)
     }
 
     private fun toggleRecording() {
@@ -336,5 +345,6 @@ class LeadDetailActivity : SimpleActivity() {
         const val ICON_ALPHA = 0.7f
         const val ENABLED_ALPHA = 1f
         const val DISABLED_ALPHA = 0.3f
+        const val BOTTOM_BAR_TINT = 0.08f
     }
 }

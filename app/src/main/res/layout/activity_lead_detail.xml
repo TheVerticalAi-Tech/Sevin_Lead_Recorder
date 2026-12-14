@@ -411,8 +411,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_margin="@dimen/normal_margin"
-        android:background="@drawable/lead_card_background"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="@dimen/normal_margin">
 
