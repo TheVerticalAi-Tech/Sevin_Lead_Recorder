@@ -48,6 +48,17 @@ class LeadsAdapter(
         notifyDataSetChanged()
     }
 
+    @SuppressLint("NotifyDataSetChanged")
+    fun selectAll() {
+        if (leads.isEmpty() || selectedIds.size == leads.size) {
+            return
+        }
+
+        selectedIds.addAll(leads.map { it.id })
+        notifyDataSetChanged()
+        onSelectionChanged(selectedIds.size)
+    }
+
     fun getSelectedLeads() = leads.filter { it.id in selectedIds }
 
     fun getSelectedCount() = selectedIds.size

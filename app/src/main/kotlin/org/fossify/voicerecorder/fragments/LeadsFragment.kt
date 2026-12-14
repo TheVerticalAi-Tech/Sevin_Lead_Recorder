@@ -15,6 +15,7 @@ import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.showErrorToast
@@ -76,6 +77,8 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
             onSelectionChanged = { count -> updateSelectionBar(count) }
         )
         binding.leadsList.adapter = adapter
+        binding.headerSelectAll.setOnClickListener { adapter?.selectAll() }
+        binding.selectionSelectAll.setOnClickListener { adapter?.selectAll() }
         binding.selectionClear.setOnClickListener {
             adapter?.clearSelection()
         }
@@ -113,6 +116,7 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
     private fun setupHeaderColors() {
         val textColor = context.getProperTextColor()
         binding.leadsTitle.setTextColor(textColor)
+        binding.headerSelectAll.setTextColor(context.getProperPrimaryColor())
         binding.addLeadButton.applyColorFilter(textColor)
         binding.leadsSearchIcon.applyColorFilter(textColor)
         binding.leadsSearch.setTextColor(textColor)

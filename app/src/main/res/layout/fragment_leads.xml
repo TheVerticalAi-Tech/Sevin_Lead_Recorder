@@ -26,6 +26,16 @@
             android:textSize="@dimen/extra_big_text_size"
             android:textStyle="bold" />
 
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/header_select_all"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:padding="@dimen/normal_margin"
+            android:text="@string/select_all"
+            android:textSize="@dimen/normal_text_size"
+            android:textStyle="bold" />
+
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/add_lead_button"
             android:layout_width="@dimen/normal_icon_size"
@@ -114,6 +124,16 @@
             android:textColor="@android:color/white"
             android:textSize="@dimen/bigger_text_size"
             tools:text="2 selected" />
+
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/selection_select_all"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:padding="@dimen/normal_margin"
+            android:text="@string/select_all"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/normal_text_size" />
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/selection_clear"
