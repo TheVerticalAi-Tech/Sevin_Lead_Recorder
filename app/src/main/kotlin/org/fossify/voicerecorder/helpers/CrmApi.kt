@@ -121,13 +121,11 @@ object CrmApi {
 
             val url = config.crmApiUrl + "/contacts"
             val response = try {
-                send(appContext, "POST", url, config.crmToken, leadBody(lead, includeCompany = true))
+                send(appContext, "POST", url, config.crmToken, leadBody(lead, includeAttributes = true))
             } catch (e: CrmException) {
-                // the workspace may not have the company field, so retry without it
-                if (e.status == HTTP_BAD_REQUEST && e.message.contains(UNKNOWN_FIELD_MARKER) &&
-                    lead.company.isNotEmpty()
-                ) {
-                    send(appContext, "POST", url, config.crmToken, leadBody(lead, includeCompany = false))
+                // the workspace may not have the company or pincode field, so retry without them
+                if (isUnknownFieldError(e) && (lead.company.isNotEmpty() || lead.pincode.isNotEmpty())) {
+                    send(appContext, "POST", url, config.crmToken, leadBody(lead, includeAttributes = false))
                 } else {
                     throw e
                 }
@@ -137,7 +135,10 @@ object CrmApi {
         }
     }
 
-    private fun leadBody(lead: Lead, includeCompany: Boolean): JSONObject {
+    private fun isUnknownFieldError(e: CrmException) =
+        e.status == HTTP_BAD_REQUEST && e.message.contains(UNKNOWN_FIELD_MARKER)
+
+    private fun leadBody(lead: Lead, includeAttributes: Boolean): JSONObject {
         val body = JSONObject().put("name", lead.name.trim()).put("source_key", SOURCE_KEY_APP)
         val phone = lead.number.filterIndexed { i, c -> c.isDigit() || (i == 0 && c == '+') }
         if (phone.isNotEmpty()) {
@@ -148,8 +149,17 @@ object CrmApi {
             body.put("email", lead.email.trim())
         }
 
-        if (includeCompany && lead.company.isNotBlank()) {
-            body.put("attributes", JSONObject().put("organization_name", lead.company.trim()))
+        val attributes = JSONObject()
+        if (lead.company.isNotBlank()) {
+            attributes.put("organization_name", lead.company.trim())
+        }
+
+        if (lead.pincode.isNotBlank()) {
+            attributes.put("pin_code", lead.pincode.trim())
+        }
+
+        if (includeAttributes && attributes.length() > 0) {
+            body.put("attributes", attributes)
         }
 
         return body

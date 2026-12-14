@@ -241,19 +241,27 @@ class LeadsFragment(context: Context, attributeSet: AttributeSet) :
         )
     }
 
-    private fun mergeDrafts(front: LeadDraft, back: LeadDraft) = LeadDraft(
-        name = front.name.ifEmpty { back.name },
-        number = front.number.ifEmpty { back.number },
-        email = front.email.ifEmpty { back.email },
-        website = front.website.ifEmpty { back.website },
-        location = front.location.ifEmpty { back.location },
-        address = front.address.ifEmpty { back.address },
-        company = front.company.ifEmpty { back.company }
-    )
+    private fun mergeDrafts(front: LeadDraft, back: LeadDraft): LeadDraft {
+        val numbers = listOf(front.number, front.alternateNumber, back.number, back.alternateNumber)
+            .filter { it.isNotEmpty() }
+            .distinct()
+        return LeadDraft(
+            name = front.name.ifEmpty { back.name },
+            number = numbers.getOrElse(0) { "" },
+            email = front.email.ifEmpty { back.email },
+            website = front.website.ifEmpty { back.website },
+            location = front.location.ifEmpty { back.location },
+            address = front.address.ifEmpty { back.address },
+            company = front.company.ifEmpty { back.company },
+            alternateNumber = numbers.getOrElse(1) { "" },
+            pincode = front.pincode.ifEmpty { back.pincode }
+        )
+    }
 
     private fun LeadDraft.hasNoDetails(): Boolean =
         name.isEmpty() && number.isEmpty() && email.isEmpty() && website.isEmpty() &&
-            location.isEmpty() && address.isEmpty() && company.isEmpty()
+            location.isEmpty() && address.isEmpty() && company.isEmpty() && alternateNumber.isEmpty() &&
+            pincode.isEmpty()
 
     private fun toggleLeadRecording(lead: Lead) {
         val activity = context.getActivity() as? SimpleActivity ?: return

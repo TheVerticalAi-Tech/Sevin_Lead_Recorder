@@ -55,6 +55,8 @@ class AddLeadDialog(
                 location = it.location,
                 address = it.address,
                 company = it.company,
+                alternateNumber = it.alternateNumber,
+                pincode = it.pincode,
                 cardImageUri = it.cardImageUri,
                 cardBackImageUri = it.cardBackImageUri
             )
@@ -64,6 +66,8 @@ class AddLeadDialog(
         binding.leadEmailValue.setText(draft.email)
         binding.leadWebsiteValue.setText(draft.website)
         binding.leadCompanyValue.setText(draft.company)
+        binding.leadAlternateNumberValue.setText(draft.alternateNumber)
+        binding.leadPincodeValue.setText(draft.pincode)
         binding.leadLocationValue.setText(draft.location)
         binding.leadAddressValue.setText(draft.address)
     }
@@ -76,6 +80,8 @@ class AddLeadDialog(
         val company = binding.leadCompanyValue.text.toString().trim()
         val location = binding.leadLocationValue.text.toString().trim()
         val address = binding.leadAddressValue.text.toString().trim()
+        val alternateNumber = binding.leadAlternateNumberValue.text.toString().trim()
+        val pincode = binding.leadPincodeValue.text.toString().trim()
 
         existingLead?.let {
             val updated = it.copy(
@@ -85,7 +91,9 @@ class AddLeadDialog(
                 website = website,
                 company = company,
                 location = location,
-                address = address
+                address = address,
+                alternateNumber = alternateNumber,
+                pincode = pincode
             )
             LeadsHelper.updateLead(activity, updated)
             return updated
@@ -99,6 +107,8 @@ class AddLeadDialog(
             company = company,
             location = location,
             address = address,
+            alternateNumber = alternateNumber,
+            pincode = pincode,
             cardImageUri = prefill?.cardImageUri,
             cardBackImageUri = prefill?.cardBackImageUri
         )

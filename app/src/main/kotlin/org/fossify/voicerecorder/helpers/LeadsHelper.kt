@@ -17,6 +17,8 @@ object LeadsHelper {
     private const val LOCATION = "location"
     private const val ADDRESS = "address"
     private const val COMPANY = "company"
+    private const val ALTERNATE_NUMBER = "alternate_number"
+    private const val PINCODE = "pincode"
     private const val CARD_IMAGE_URI = "card_image_uri"
     private const val CARD_BACK_IMAGE_URI = "card_back_image_uri"
     private const val LAST_RECORDING_URI = "last_recording_uri"
@@ -40,6 +42,8 @@ object LeadsHelper {
                             location = item.optString(LOCATION),
                             address = item.optString(ADDRESS),
                             company = item.optString(COMPANY),
+                            alternateNumber = item.optString(ALTERNATE_NUMBER),
+                            pincode = item.optString(PINCODE),
                             cardImageUri = item.optString(CARD_IMAGE_URI).takeIf { it.isNotEmpty() },
                             cardBackImageUri = item.optString(CARD_BACK_IMAGE_URI).takeIf { it.isNotEmpty() },
                             lastRecordingUri = item.optString(LAST_RECORDING_URI).takeIf { it.isNotEmpty() },
@@ -65,6 +69,8 @@ object LeadsHelper {
                 put(LOCATION, lead.location)
                 put(ADDRESS, lead.address)
                 put(COMPANY, lead.company)
+                put(ALTERNATE_NUMBER, lead.alternateNumber)
+                put(PINCODE, lead.pincode)
                 put(CARD_IMAGE_URI, lead.cardImageUri ?: "")
                 put(CARD_BACK_IMAGE_URI, lead.cardBackImageUri ?: "")
                 put(LAST_RECORDING_URI, lead.lastRecordingUri ?: "")
@@ -86,6 +92,8 @@ object LeadsHelper {
             location = draft.location,
             address = draft.address,
             company = draft.company,
+            alternateNumber = draft.alternateNumber,
+            pincode = draft.pincode,
             cardImageUri = draft.cardImageUri,
             cardBackImageUri = draft.cardBackImageUri
         )

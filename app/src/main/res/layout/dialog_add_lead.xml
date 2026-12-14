@@ -61,6 +61,24 @@
         </org.fossify.commons.views.MyTextInputLayout>
 
         <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_alternate_number_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_alternate_number">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_alternate_number_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
             android:id="@+id/lead_email_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -153,6 +171,25 @@
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/bigger_text_size"
                 tools:text="12 Anna Salai, Chennai 600002" />
+
+        </org.fossify.commons.views.MyTextInputLayout>
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/lead_pincode_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:hint="@string/lead_pincode">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lead_pincode_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="6"
+                android:singleLine="true"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/bigger_text_size" />
 
         </org.fossify.commons.views.MyTextInputLayout>
 

@@ -52,6 +52,8 @@
     <string name="lead_company">Company</string>
     <string name="lead_location">Location</string>
     <string name="lead_address">Address</string>
+    <string name="lead_alternate_number">Alternate number</string>
+    <string name="lead_pincode">Pincode</string>
     <string name="scan_business_card">Scan business card</string>
     <string name="scan_card_front">Scan the front side of the card</string>
     <string name="scan_card_back">Now scan the back side of the card</string>

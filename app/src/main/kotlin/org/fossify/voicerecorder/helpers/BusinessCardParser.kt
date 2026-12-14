@@ -40,6 +40,8 @@ object BusinessCardParser {
         "(?i)\\b(india|united states|usa|uk|canada|australia|germany|france|singapore|uae|dubai|new zealand)\\b"
     )
     private val SEPARATOR_REGEX = Regex("[|@,;:]")
+    // a pincode here is 6 digits starting with 6, written as 600026, 600 026 or 600-026
+    private val PINCODE_REGEX = Regex("(?<!\\d)6\\d{2}[\\s-]?\\d{3}(?!\\d)")
     private val WHITESPACE_REGEX = Regex("\\s+")
     private const val TRAILING_PUNCTUATION = ".,;:)>"
 
@@ -59,10 +61,7 @@ object BusinessCardParser {
         val website = findWebsite(withoutEmails)
         val withoutWebsites = withoutEmails.map { removeWebsites(it) }
 
-        val phones = withoutWebsites.flatMap { findPhones(it) }
-        val phone = (phones.firstOrNull { it.kind == PhoneKind.MOBILE }
-            ?: phones.firstOrNull { it.kind == PhoneKind.OTHER }
-            ?: phones.firstOrNull { it.kind == PhoneKind.LANDLINE })?.number.orEmpty()
+        val numbers = rankPhones(withoutWebsites.flatMap { findPhones(it) })
 
         val leftover = withoutWebsites
             .map { line ->
@@ -74,29 +73,44 @@ object BusinessCardParser {
             }
             .filter { it.isNotBlank() }
 
-        return buildDraft(leftover, email, website, phone)
+        return buildDraft(leftover, email, website, numbers)
     }
 
-    private fun buildDraft(leftover: List<String>, email: String, website: String, phone: String): LeadDraft {
+    private fun buildDraft(leftover: List<String>, email: String, website: String, numbers: List<String>): LeadDraft {
         val company = leftover.firstOrNull { COMPANY_HINT_REGEX.containsMatchIn(it) }.orEmpty()
-        val addressLines = leftover.filter { ADDRESS_HINT_REGEX.containsMatchIn(it) && it != company }
+        val addressLines = leftover.filter {
+            (ADDRESS_HINT_REGEX.containsMatchIn(it) || PINCODE_REGEX.containsMatchIn(it)) && it != company
+        }
+        val pincode = leftover.firstNotNullOfOrNull { PINCODE_REGEX.find(it) }?.value
+            ?.filter { it.isDigit() }.orEmpty()
         val address = addressLines.joinToString(", ")
         val location = leftover.firstOrNull { COUNTRY_HINT_REGEX.containsMatchIn(it) }
             ?: addressLines.firstOrNull { it.length <= SHORT_LOCATION_LENGTH && !it.any { char -> char.isDigit() } }
             ?: ""
         val name = leftover.firstOrNull {
-            it != company && !ADDRESS_HINT_REGEX.containsMatchIn(it) && looksLikePersonName(it)
+            it != company && it !in addressLines && looksLikePersonName(it)
         }.orEmpty()
 
         return LeadDraft(
             name = name,
-            number = phone,
+            number = numbers.getOrElse(0) { "" },
+            alternateNumber = numbers.getOrElse(1) { "" },
+            pincode = pincode,
             email = email,
             website = website,
             location = location,
             address = address,
             company = company
         )
+    }
+
+    /** Mobile numbers first, then other numbers, then landlines. Fax numbers and repeats are dropped. */
+    private fun rankPhones(phones: List<Phone>): List<String> {
+        val usable = phones.filter { it.kind != PhoneKind.FAX }
+        return listOf(PhoneKind.MOBILE, PhoneKind.OTHER, PhoneKind.LANDLINE)
+            .flatMap { kind -> usable.filter { it.kind == kind } }
+            .map { it.number }
+            .distinct()
     }
 
     private fun cleanToken(token: String) =

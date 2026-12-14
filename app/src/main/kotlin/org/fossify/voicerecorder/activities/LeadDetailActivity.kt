@@ -223,15 +223,21 @@ class LeadDetailActivity : SimpleActivity() {
 
         val hasEmail = bindRow(binding.leadDetailEmailRow, binding.leadDetailEmailValue, currentLead.email)
         val hasPhone = bindRow(binding.leadDetailPhoneRow, binding.leadDetailPhoneValue, currentLead.number)
+        val hasAltPhone = bindRow(
+            binding.leadDetailAltPhoneRow,
+            binding.leadDetailAltPhoneValue,
+            currentLead.alternateNumber
+        )
         val hasWebsite = bindRow(binding.leadDetailWebsiteRow, binding.leadDetailWebsiteValue, currentLead.website)
-        binding.leadDetailContactLabel.beVisibleIf(hasEmail || hasPhone || hasWebsite)
+        binding.leadDetailContactLabel.beVisibleIf(hasEmail || hasPhone || hasAltPhone || hasWebsite)
 
         val hasCompany = bindRow(binding.leadDetailCompanyRow, binding.leadDetailCompanyValue, currentLead.company)
         binding.leadDetailCompanyLabel.beVisibleIf(hasCompany)
 
         val hasLocation = bindRow(binding.leadDetailLocationRow, binding.leadDetailLocationValue, currentLead.location)
         val hasAddress = bindRow(binding.leadDetailAddressRow, binding.leadDetailAddressValue, currentLead.address)
-        binding.leadDetailLocationLabel.beVisibleIf(hasLocation || hasAddress)
+        val hasPincode = bindRow(binding.leadDetailPincodeRow, binding.leadDetailPincodeValue, currentLead.pincode)
+        binding.leadDetailLocationLabel.beVisibleIf(hasLocation || hasAddress || hasPincode)
 
         bindRecording(currentLead)
     }
@@ -330,10 +336,12 @@ class LeadDetailActivity : SimpleActivity() {
         listOf(
             binding.leadDetailEmailIcon,
             binding.leadDetailPhoneIcon,
+            binding.leadDetailAltPhoneIcon,
             binding.leadDetailWebsiteIcon,
             binding.leadDetailCompanyIcon,
             binding.leadDetailLocationIcon,
-            binding.leadDetailAddressIcon
+            binding.leadDetailAddressIcon,
+            binding.leadDetailPincodeIcon
         ).forEach {
             it.applyColorFilter(color)
             it.alpha = ICON_ALPHA

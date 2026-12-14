@@ -77,4 +77,51 @@ class BusinessCardParserTest {
         assertEquals("+919841538425", draft.number)
         assertTrue(draft.address.isEmpty())
     }
+
+    @Test
+    fun secondNumberIsCapturedAsAlternate() {
+        val draft = BusinessCardParser.parse("Tel: 044-2473 1219\nM: +91 98415 38425")
+        assertEquals("+919841538425", draft.number)
+        assertEquals("04424731219", draft.alternateNumber)
+    }
+
+    @Test
+    fun twoMobilesGiveMainAndAlternate() {
+        val draft = BusinessCardParser.parse("+91 98415 11111 / +91 98415 22222")
+        assertEquals("+919841511111", draft.number)
+        assertEquals("+919841522222", draft.alternateNumber)
+    }
+
+    @Test
+    fun repeatedAndFaxNumbersAreNotAlternates() {
+        val draft = BusinessCardParser.parse("M: 98415 11111\nMob: +91 98415 11111\nFax: 044 2473 1219")
+        assertEquals("+919841511111", draft.number)
+        assertEquals("", draft.alternateNumber)
+    }
+
+    @Test
+    fun pincodeIsFoundInAllWrittenFormats() {
+        assertEquals("600026", BusinessCardParser.parse("Vadapalani, Chennai - 600026").pincode)
+        assertEquals("600026", BusinessCardParser.parse("Vadapalani, Chennai - 600 026.").pincode)
+        assertEquals("600026", BusinessCardParser.parse("Chennai 600-026").pincode)
+    }
+
+    @Test
+    fun pincodeLineStaysInTheAddress() {
+        val draft = BusinessCardParser.parse("New No.171, Old No.92, Arcot Road\nVadapalani, Chennai - 600 026.")
+        assertEquals("600026", draft.pincode)
+        assertTrue(draft.address.contains("600 026"))
+    }
+
+    @Test
+    fun numbersNotStartingWithSixAreNotPincodes() {
+        assertEquals("", BusinessCardParser.parse("Mumbai - 400001").pincode)
+    }
+
+    @Test
+    fun phoneDigitsAreNotMistakenForAPincode() {
+        val draft = BusinessCardParser.parse("+91 96000 26123")
+        assertEquals("", draft.pincode)
+        assertEquals("+919600026123", draft.number)
+    }
 }

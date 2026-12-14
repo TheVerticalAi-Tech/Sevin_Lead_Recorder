@@ -43,6 +43,8 @@ object ApiUploader {
     private const val FIELD_COMPANY = "company"
     private const val FIELD_LOCATION = "location"
     private const val FIELD_ADDRESS = "address"
+    private const val FIELD_ALTERNATE_NUMBER = "alternate_number"
+    private const val FIELD_PINCODE = "pincode"
     private const val FIELD_AUDIO = "audio"
     private const val FIELD_CARD = "card"
     private const val FIELD_CARD_BACK = "card_back"
@@ -130,6 +132,10 @@ object ApiUploader {
             writeOptionalTextField(output, FIELD_COMPANY, lead.company)
             writeOptionalTextField(output, FIELD_LOCATION, lead.location)
             writeOptionalTextField(output, FIELD_ADDRESS, lead.address)
+            if (!toCrm) {
+                writeOptionalTextField(output, FIELD_ALTERNATE_NUMBER, lead.alternateNumber)
+                writeOptionalTextField(output, FIELD_PINCODE, lead.pincode)
+            }
             if (toCrm) {
                 writeTextField(output, FIELD_SOURCE_KEY, CRM_SOURCE_KEY)
             }
