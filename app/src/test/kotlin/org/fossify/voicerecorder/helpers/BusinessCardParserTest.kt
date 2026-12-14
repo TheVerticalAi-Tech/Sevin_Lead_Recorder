@@ -124,4 +124,52 @@ class BusinessCardParserTest {
         assertEquals("", draft.pincode)
         assertEquals("+919600026123", draft.number)
     }
+
+    @Test
+    fun spaceAfterDotInWebsiteIsRepaired() {
+        assertEquals("www.sabarimusicals.com", BusinessCardParser.parse("www.sabarimusicals. com").website)
+        assertEquals("www.sabarimusicals.com", BusinessCardParser.parse("www. sabarimusicals.com").website)
+    }
+
+    @Test
+    fun websiteInBracketsOrWithEndingDotIsFound() {
+        assertEquals("www.sabarimusicals.com", BusinessCardParser.parse("(www.sabarimusicals.com)").website)
+        assertEquals("www.sabarimusicals.com", BusinessCardParser.parse("www.sabarimusicals.com.").website)
+    }
+
+    @Test
+    fun spacesAroundAtSignAreRepaired() {
+        assertEquals("info@sabarimusical.com", BusinessCardParser.parse("info @sabarimusical.com").email)
+        assertEquals("info@sabarimusical.com", BusinessCardParser.parse("info@ sabarimusical.com").email)
+    }
+
+    @Test
+    fun repairedEmailDomainIsNotTakenAsWebsite() {
+        val draft = BusinessCardParser.parse("info@ sabarimusical.com")
+        assertEquals("", draft.website)
+    }
+
+    @Test
+    fun splitEmailDomainIsJoined() {
+        assertEquals("info@sabarimusical.com", BusinessCardParser.parse("info@sabarimusical .com").email)
+    }
+
+    @Test
+    fun emailAndWebsiteAreLowerCased() {
+        val draft = BusinessCardParser.parse("Info@SabariMusical.Com\nWWW.SABARIMUSICALS.COM")
+        assertEquals("info@sabarimusical.com", draft.email)
+        assertEquals("www.sabarimusicals.com", draft.website)
+    }
+
+    @Test
+    fun websitePathKeepsItsCase() {
+        assertEquals("www.x.com/Contact-Us", BusinessCardParser.parse("WWW.X.COM/Contact-Us").website)
+    }
+
+    @Test
+    fun websiteAfterTextAndEmailOnSameLineAreBothFound() {
+        val draft = BusinessCardParser.parse("Email: kapil@explorico.in Website: www.explorico.in")
+        assertEquals("kapil@explorico.in", draft.email)
+        assertEquals("www.explorico.in", draft.website)
+    }
 }

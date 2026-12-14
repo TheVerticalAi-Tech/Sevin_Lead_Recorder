@@ -21,6 +21,15 @@ object BusinessCardParser {
             "|(?:[\\w-]+\\.)+(?:co\\.in|org\\.in|net\\.in|ac\\.in|com|in|org|net|io|co|ai|app|dev|xyz|me|uk|us|" +
             "au|ca|info|biz|edu|gov)(?:/\\S*)?)$"
     )
+    private const val TLD_PATTERN = "co\\.in|org\\.in|net\\.in|ac\\.in|com|in|org|net|io|co|ai|app|dev|xyz|me|uk|us|" +
+        "au|ca|info|biz|edu|gov"
+    private val WWW_SPACING_REGEX = Regex("(?i)\\bwww\\s*\\.\\s+")
+    private val AT_SPACING_REGEX = Regex("([\\w.+-])\\s*@\\s*([\\w-])")
+    private val SPLIT_WEB_DOMAIN_REGEX = Regex("(?i)(www\\.[\\w-]+(?:\\.[\\w-]+)*)\\s*\\.\\s*($TLD_PATTERN)\\b")
+    private val SPLIT_EMAIL_DOMAIN_REGEX = Regex(
+        "(?i)([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)*)\\s*\\.\\s*($TLD_PATTERN)\\b"
+    )
+    private val ENDS_WITH_TLD_REGEX = Regex("(?i)\\.(?:$TLD_PATTERN)$")
     private val PHONE_REGEX = Regex("\\+?\\d[\\d\\s().-]{6,}\\d")
     private val WEBSITE_LABEL_REGEX = Regex("(?i)^(?:web(?:site)?|url|w)\\s*[:=]\\s*")
     private val FIELD_LABEL_REGEX = Regex(
@@ -53,12 +62,12 @@ object BusinessCardParser {
     private const val SHORT_LOCATION_LENGTH = 30
 
     fun parse(text: String): LeadDraft {
-        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val lines = text.lines().map { repairContactSpacing(it.trim()) }.filter { it.isNotEmpty() }
 
-        val email = EMAIL_REGEX.find(text)?.value.orEmpty()
+        val email = lines.firstNotNullOfOrNull { EMAIL_REGEX.find(it) }?.value?.lowercase().orEmpty()
         val withoutEmails = lines.map { it.replace(EMAIL_REGEX, " ") }
 
-        val website = findWebsite(withoutEmails)
+        val website = normalizeWebsite(findWebsite(withoutEmails))
         val withoutWebsites = withoutEmails.map { removeWebsites(it) }
 
         val numbers = rankPhones(withoutWebsites.flatMap { findPhones(it) })
@@ -113,8 +122,36 @@ object BusinessCardParser {
             .distinct()
     }
 
-    private fun cleanToken(token: String) =
-        token.replace(WEBSITE_LABEL_REGEX, "").trimEnd { it in TRAILING_PUNCTUATION }
+    /**
+     * Repairs the spacing that text recognition often adds inside emails and web addresses:
+     * "info @ site.com", "www. site.com" and "www.site. com".
+     */
+    private fun repairContactSpacing(line: String): String {
+        var repaired = AT_SPACING_REGEX.replace(line, "$1@$2")
+        repaired = WWW_SPACING_REGEX.replace(repaired, "www.")
+        repaired = joinSplitDomain(repaired, SPLIT_EMAIL_DOMAIN_REGEX)
+        return joinSplitDomain(repaired, SPLIT_WEB_DOMAIN_REGEX)
+    }
+
+    /** Joins "name.tld" back together unless the address already ends with a known ending. */
+    private fun joinSplitDomain(line: String, regex: Regex) = regex.replace(line) { match ->
+        val start = match.groupValues[1]
+        if (ENDS_WITH_TLD_REGEX.containsMatchIn(start)) match.value else start + "." + match.groupValues[2]
+    }
+
+    /** Host names are not case sensitive, so they are lower-cased; paths are left as they are. */
+    private fun normalizeWebsite(website: String): String {
+        val afterScheme = website.substringAfter("://", website)
+        val scheme = website.removeSuffix(afterScheme)
+        val slash = afterScheme.indexOf('/')
+        val host = if (slash == -1) afterScheme else afterScheme.take(slash)
+        val path = if (slash == -1) "" else afterScheme.drop(slash)
+        return scheme.lowercase() + host.lowercase() + path
+    }
+
+    private fun cleanToken(token: String) = token.replace(WEBSITE_LABEL_REGEX, "")
+        .trimStart { !it.isLetterOrDigit() }
+        .trimEnd { it in TRAILING_PUNCTUATION }
 
     private fun websiteTokens(line: String) = line.split(WHITESPACE_REGEX)
         .map { cleanToken(it) }
