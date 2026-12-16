@@ -1,8 +1,10 @@
 package org.fossify.voicerecorder.activities
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -12,6 +14,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import java.io.File
@@ -84,6 +87,15 @@ class MainActivity : SimpleActivity() {
         pendingFrontUri = null
         val backUri = if (result.resultCode == Activity.RESULT_OK) getCardUri(CARD_BACK_FILE_NAME) else null
         EventBus.getDefault().post(Events.CardImageCaptured(frontUri, backUri))
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted ->
+        if (granted) {
+            launchFrontCardCapture()
+        } else {
+            toast(R.string.camera_permission_needed_card)
+        }
     }
 
     private val crmScanLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -373,6 +385,16 @@ class MainActivity : SimpleActivity() {
     }
 
     fun startCardScan() {
+        val hasCameraPermission = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (hasCameraPermission) {
+            launchFrontCardCapture()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchFrontCardCapture() {
         try {
             toast(R.string.scan_card_front)
             frontCardLauncher.launch(createCardCaptureIntent(getCardUri(CARD_FRONT_FILE_NAME)))
@@ -382,6 +404,9 @@ class MainActivity : SimpleActivity() {
         } catch (ignored: IllegalArgumentException) {
             pendingFrontUri = null
             toast(R.string.card_scan_failed)
+        } catch (ignored: SecurityException) {
+            pendingFrontUri = null
+            toast(R.string.camera_permission_needed_card)
         }
     }
 
